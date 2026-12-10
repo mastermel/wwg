@@ -12,12 +12,13 @@ namespace Wwg.Api.Features.Turns;
 internal sealed record ReportNews(string From, string? Message, int Sightings, bool Positions);
 
 /// <summary>
-/// What's new for an army as a turn opens (step 52c, decision 0023), in sentences: its sightings,
-/// its supply, its attrition, its boats built, its allies' reports and the Umpire's note on
+/// What's new for an army as a turn opens (step 52c, decision 0023), in sentences: its sightings of
+/// the enemy and of its allies (decision 0055), its supply, its attrition, its boats built, its allies' reports and the Umpire's note on
 /// approving its last turn (decision 0047).
 /// </summary>
 internal sealed record TurnNews(
     IReadOnlyList<string> Sightings,
+    IReadOnlyList<string> AlliedSightings,
     IReadOnlyList<string> Supply,
     IReadOnlyList<string> Attrition,
     IReadOnlyList<string> Boats,
@@ -25,11 +26,17 @@ internal sealed record TurnNews(
     string? UmpireNote = null
 )
 {
-    public static readonly TurnNews None = new([], [], [], [], []);
+    public static readonly TurnNews None = new([], [], [], [], [], []);
 
     public bool IsEmpty =>
         UmpireNote is null
-        && Sightings.Count + Supply.Count + Attrition.Count + Boats.Count + Reports.Count == 0;
+        && Sightings.Count
+            + AlliedSightings.Count
+            + Supply.Count
+            + Attrition.Count
+            + Boats.Count
+            + Reports.Count
+            == 0;
 }
 
 internal static partial class TurnNewsBuilder
@@ -50,10 +57,9 @@ internal static partial class TurnNewsBuilder
             .Armies.AsNoTracking()
             .Where(a => a.CampaignId == campaignId)
             .ToDictionaryAsync(a => a.Id, a => a.Name, cancellationToken);
-        var sightings = (await SightingsAsync(db, armies, opened, cancellationToken)).ToLookup(
-            s => s.ArmyId,
-            s => s.Text
-        );
+        var seen = await SightingsAsync(db, armies, opened, cancellationToken);
+        var sightings = seen.Where(s => !s.Allied).ToLookup(s => s.ArmyId, s => s.Text);
+        var allied = seen.Where(s => s.Allied).ToLookup(s => s.ArmyId, s => s.Text);
         var supply = (await SupplyAsync(db, campaignId, cancellationToken)).ToLookup(
             s => s.ArmyId,
             s => s.Text
@@ -75,6 +81,7 @@ internal static partial class TurnNewsBuilder
             id => id,
             id => new TurnNews(
                 [.. sightings[id]],
+                [.. allied[id]],
                 [.. supply[id]],
                 [.. attrition[id]],
                 [.. boats[id]],
@@ -115,7 +122,7 @@ internal static partial class TurnNewsBuilder
     }
 
     /// <summary>The army's own sightings for the turn, worded as the map's Sightings panel does.</summary>
-    private static async Task<List<(Guid ArmyId, string Text)>> SightingsAsync(
+    private static async Task<List<(Guid ArmyId, string Text, bool Allied)>> SightingsAsync(
         WwgDbContext db,
         Dictionary<Guid, string> armies,
         int turn,
@@ -131,14 +138,16 @@ internal static partial class TurnNewsBuilder
             .OrderBy(s => s.CreatedAt)
             .ThenBy(s => s.Id)
             .ToListAsync(cancellationToken);
-        return [.. seen.Select(s => (s.ObservingArmyId, Describe(s, armies)))];
+        return [.. seen.Select(s => (s.ObservingArmyId, Describe(s, armies), s.Allied))];
     }
 
     private static string Describe(Sighting s, Dictionary<Guid, string> armies)
     {
         var where = s.ShowsHex ? HexName(new Hex(s.Q, s.R)) : s.Whereabouts;
-        var whose = s.ArmyIds is { } ids
-            ? string.Join(" and ", ids.Select(id => armies.GetValueOrDefault(id) ?? "an army"))
+        var whose =
+            s.ArmyIds is { } ids
+                ? string.Join(" and ", ids.Select(id => armies.GetValueOrDefault(id) ?? "an army"))
+            : s.Allied ? "Allied troops"
             : "Enemy troops";
         var what = s.UnitTypes is { } types ? $": {DescribeTypes(types)}" : "";
         var strength = s switch

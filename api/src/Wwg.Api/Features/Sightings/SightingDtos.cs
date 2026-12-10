@@ -21,18 +21,20 @@ public sealed record SightedUnitResponse(
 );
 
 /// <summary>
-/// A sighting the closing turn gives (decision 0020): another side's hex an army can see, for the
-/// Umpire to shape when starting the next turn.
+/// A sighting the closing turn gives (decision 0020): another side's hex an army can see, or its
+/// allies' (decision 0055), for the Umpire to shape when starting the next turn.
 /// </summary>
 /// <param name="ObservingArmyId">The army that sees it.</param>
 /// <param name="Q">The hex (axial q).</param>
 /// <param name="R">The hex (axial r).</param>
 /// <param name="Whereabouts">Where it is, roughly, from the army's nearest unit.</param>
-/// <param name="Screened">The observed side's screening units stand in the way: perhaps a screen.</param>
+/// <param name="Screened">The enemy's screening units stand in the way: perhaps a screen.</param>
 /// <param name="Units">
-/// The other side's units seen there: only the screening ones, where some are (decision 0026).
+/// The units seen there: of the enemy, only the screening ones, where some are (decision 0026);
+/// of allies, all of them.
 /// </param>
-/// <param name="ScreenedUnits">The other side's units there that the screen hides.</param>
+/// <param name="ScreenedUnits">The enemy's units there that the screen hides; none of allies.</param>
+/// <param name="Allied">Whether the units are allies' (decision 0055) rather than the enemy's.</param>
 public sealed record SightingDueResponse(
     Guid ObservingArmyId,
     int Q,
@@ -40,12 +42,13 @@ public sealed record SightingDueResponse(
     string Whereabouts,
     bool Screened,
     IReadOnlyList<SightedUnitResponse> Units,
-    IReadOnlyList<SightedUnitResponse> ScreenedUnits
+    IReadOnlyList<SightedUnitResponse> ScreenedUnits,
+    bool Allied
 );
 
 /// <summary>The Umpire's shaping of one sighting, when starting the next turn (decision 0020).</summary>
 /// <param name="ObservingArmyId">The army that sees it.</param>
-/// <param name="Q">The hex of the other side's units (axial q).</param>
+/// <param name="Q">The hex of the other side's units, or of allies' (axial q).</param>
 /// <param name="R">The hex (axial r).</param>
 /// <param name="ShowsHex">Whether its observers learn the hex, or only roughly where.</param>
 /// <param name="ShowsArmies">Whether they learn whose troops (army and nation).</param>
@@ -55,6 +58,9 @@ public sealed record SightingDueResponse(
 /// <param name="ShowsAfloat">Whether they learn if the force is on boats (decision 0022).</param>
 /// <param name="PastScreen">
 /// Whether it gets past a screen in the hex (decision 0026), seeing the units it hides too.
+/// </param>
+/// <param name="Allied">
+/// Whether it's of the army's allies in the hex (decision 0055) rather than of the enemy.
 /// </param>
 public sealed record SightingRequest(
     [property: JsonRequired] Guid ObservingArmyId,
@@ -66,10 +72,14 @@ public sealed record SightingRequest(
     [property: JsonRequired, EnumDataType(typeof(SightingStrength))] SightingStrength Strength,
     [property: EnumDataType(typeof(ForceSize))] ForceSize? Size = null,
     bool ShowsAfloat = false,
-    bool PastScreen = false
+    bool PastScreen = false,
+    bool Allied = false
 );
 
-/// <summary>What an army saw of a hex of the other side's units, on a turn (decision 0020).</summary>
+/// <summary>
+/// What an army saw of a hex of the other side's units, or of its allies' (decision 0055), on a
+/// turn (decision 0020).
+/// </summary>
 /// <param name="Id">The sighting.</param>
 /// <param name="ObservingArmyId">The army that saw it.</param>
 /// <param name="Turn">The turn it was made for, and seen on.</param>
@@ -86,6 +96,7 @@ public sealed record SightingRequest(
 /// <param name="ByUmpire">Added by the Umpire (spies, scouting parties).</param>
 /// <param name="SharedByArmyId">The ally whose report brought it, if one did.</param>
 /// <param name="Afloat">Whether the force was on boats, if shown.</param>
+/// <param name="Allied">Whether it was of the army's allies rather than of the enemy.</param>
 public sealed record SightingResponse(
     Guid Id,
     Guid ObservingArmyId,
@@ -102,5 +113,6 @@ public sealed record SightingResponse(
     int? Points,
     bool ByUmpire,
     Guid? SharedByArmyId,
-    bool? Afloat
+    bool? Afloat,
+    bool Allied
 );

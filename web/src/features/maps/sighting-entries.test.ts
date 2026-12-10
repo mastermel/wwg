@@ -10,6 +10,7 @@ const due = (afloat: boolean): SightingDueResponse => ({
   screened: false,
   units: [{ unitId: "u", armyId: "p", name: "Brigade", type: "LineInfantry", points: 30, afloat }],
   screenedUnits: [],
+  allied: false,
 });
 
 const screened: SightingDueResponse = {
@@ -21,6 +22,12 @@ const screened: SightingDueResponse = {
     { unitId: "c", armyId: "p", name: "Corps", type: "LineInfantry", points: 300, afloat: true },
   ],
 };
+
+describe("the sightings found", () => {
+  it("leaves allies' out for now (decision 0055)", () => {
+    expect(initialEntries([due(false), { ...due(false), allied: true }])).toHaveLength(1);
+  });
+});
 
 describe("a sighting of a screened hex (decision 0026)", () => {
   it("sees only the screen, sized by it", () => {

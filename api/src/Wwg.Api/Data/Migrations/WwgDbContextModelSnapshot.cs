@@ -15,7 +15,7 @@ namespace Wwg.Api.Data.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
                 {
@@ -1332,6 +1332,9 @@ namespace Wwg.Api.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<bool?>("Afloat")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Allied")
                         .HasColumnType("INTEGER");
 
                     b.PrimitiveCollection<string>("ArmyIds")

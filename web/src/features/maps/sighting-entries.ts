@@ -50,26 +50,31 @@ export const withPastScreen = (entry: SightingEntry, pastScreen: boolean): Sight
   };
 };
 
-/** Each sighting the app found, prefilled: everything shown, with a rough size (decision 0020). */
+/**
+ * Each sighting of the enemy the app found, prefilled: everything shown, with a rough size
+ * (decision 0020). Allies' (decision 0055) aren't offered yet.
+ */
 export const initialEntries = (due: readonly SightingDueResponse[]): SightingEntry[] =>
-  due.map((d) => ({
-    observingArmyId: d.observingArmyId,
-    q: d.q,
-    r: d.r,
-    whereabouts: d.whereabouts,
-    screened: d.screened,
-    units: d.units,
-    screenedUnits: d.screenedUnits,
-    pastScreen: false,
-    byHand: false,
-    include: true,
-    showsHex: true,
-    showsArmies: true,
-    showsTypes: true,
-    showsAfloat: d.units.some((u) => u.afloat),
-    strength: "Rough",
-    size: suggestedSize(pointsOf(d.units)),
-  }));
+  due
+    .filter((d) => !d.allied)
+    .map((d) => ({
+      observingArmyId: d.observingArmyId,
+      q: d.q,
+      r: d.r,
+      whereabouts: d.whereabouts,
+      screened: d.screened,
+      units: d.units,
+      screenedUnits: d.screenedUnits,
+      pastScreen: false,
+      byHand: false,
+      include: true,
+      showsHex: true,
+      showsArmies: true,
+      showsTypes: true,
+      showsAfloat: d.units.some((u) => u.afloat),
+      strength: "Rough",
+      size: suggestedSize(pointsOf(d.units)),
+    }));
 
 /** The sightings to send: those included, as shaped. */
 export const toRequests = (entries: readonly SightingEntry[]): SightingRequest[] =>

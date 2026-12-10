@@ -168,6 +168,7 @@ internal static class TurnStartedEmails
 
         email.Ledger(
             LedgerRow.Of("Enemy sightings", news.Sightings),
+            LedgerRow.Of("Allied sightings", news.AlliedSightings),
             LedgerRow.Of("Supply", news.Supply),
             LedgerRow.Of("Attrition", news.Attrition),
             LedgerRow.Of("Boats", news.Boats),

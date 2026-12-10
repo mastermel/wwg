@@ -12,7 +12,8 @@ namespace Wwg.Api.IntegrationTests.Features;
 
 /// <summary>
 /// The sightings the Umpire shapes as each turn starts (step 49b, decision 0020). The scenario's
-/// unit is at (0, 0); an army of the other side, with a brigade at (1, 0), from the start.
+/// unit is at (0, 0); an army of the other side, with a brigade at (1, 0), from the start; and, if
+/// wanted, an allied army (decision 0055), commanded by the scenario's Player, at (-1, 0).
 /// </summary>
 public sealed class SightingTests : ApiTest
 {
@@ -20,8 +21,15 @@ public sealed class SightingTests : ApiTest
 
     private static readonly Hex Brigade = new(1, 0);
 
-    /// <summary>Started; with screening hussars beside the brigade, if wanted (decision 0026).</summary>
-    private async Task<(CampaignScenario Scenario, Guid Enemy)> StartedAsync(bool screen = false)
+    private static readonly Hex Allies = new(-1, 0);
+
+    /// <summary>
+    /// Started; with screening hussars beside the brigade (decision 0026), and an ally, if wanted.
+    /// </summary>
+    private async Task<(CampaignScenario Scenario, Guid Enemy)> StartedAsync(
+        bool screen = false,
+        bool ally = false
+    )
     {
         var scenario = await CreateCampaignScenarioAsync();
         await TurnSteps.SetCalendarAsync(scenario);
@@ -57,39 +65,75 @@ public sealed class SightingTests : ApiTest
                 );
             screening.EnsureSuccessStatusCode();
         }
+        if (ally)
+        {
+            using var allied = await scenario
+                .As(Role.Umpire)
+                .PostAsJsonAsync(
+                    new Uri($"/api/campaigns/{scenario.CampaignId}/armies", UriKind.Relative),
+                    new CreateArmyRequest("Austrians", scenario.PlayerMemberId, scenario.SideId),
+                    Token
+                );
+            var army = (await allied.Content.ReadAsAsync<ArmyResponse>())!.Id;
+            var allies = await LibrarySteps.AddUnitAsync(
+                scenario,
+                "Allied brigade",
+                points: 25,
+                armyId: army
+            );
+            using var there = await TurnSteps.PlaceAsync(scenario, allies, Allies);
+            there.EnsureSuccessStatusCode();
+        }
         using var started = await TurnSteps.StartAsync(scenario);
         started.EnsureSuccessStatusCode();
         return (scenario, enemy);
     }
 
-    /// <summary>Both armies hold and are approved; the next turn starts with these sightings.</summary>
+    /// <summary>
+    /// Every army but the scenario's holds and is approved; the next turn starts with these
+    /// sightings.
+    /// </summary>
     private static async Task<HttpResponseMessage> NextTurnAsync(
         CampaignScenario scenario,
-        Guid enemy,
         params SightingRequest[] sightings
     )
     {
         await TurnSteps.CompletedAsync(scenario);
         var umpire = scenario.As(Role.Umpire);
-        var turns = await umpire.GetAsAsync<List<ArmyTurnDetails>>($"/api/armies/{enemy}/turns");
-        var turn = turns!.Single(t => t.Open);
         var units = await umpire.GetAsAsync<List<Wwg.Api.Features.ArmyUnits.ArmyUnitResponse>>(
             $"/api/campaigns/{scenario.CampaignId}/units"
         );
-        foreach (var unit in units!.Where(u => u.ArmyId == enemy))
+        foreach (var army in units!.Where(u => u.ArmyId != scenario.ArmyId).GroupBy(u => u.ArmyId))
         {
-            using var held = await TurnSteps.OrderAsync(
+            var turns = await umpire.GetAsAsync<List<ArmyTurnDetails>>(
+                $"/api/armies/{army.Key}/turns"
+            );
+            var turn = turns!.Single(t => t.Open);
+            foreach (var unit in army)
+            {
+                using var held = await TurnSteps.OrderAsync(
+                    scenario,
+                    turn.Id,
+                    TurnSteps.Hold,
+                    unit.Id,
+                    Role.Umpire
+                );
+                held.EnsureSuccessStatusCode();
+            }
+            using var submitted = await TurnSteps.ActAsync(
                 scenario,
                 turn.Id,
-                TurnSteps.Hold,
-                unit.Id,
+                "submit",
                 Role.Umpire
             );
-            held.EnsureSuccessStatusCode();
+            using var approved = await TurnSteps.ActAsync(
+                scenario,
+                turn.Id,
+                "approve",
+                Role.Umpire
+            );
+            approved.EnsureSuccessStatusCode();
         }
-        using var submitted = await TurnSteps.ActAsync(scenario, turn.Id, "submit", Role.Umpire);
-        using var approved = await TurnSteps.ActAsync(scenario, turn.Id, "approve", Role.Umpire);
-        approved.EnsureSuccessStatusCode();
         return await TurnSteps.StartNextTurnAsync(scenario, request: new([], sightings));
     }
 
@@ -123,7 +167,7 @@ public sealed class SightingTests : ApiTest
         var (scenario, enemy) = await StartedAsync();
         using var _ = scenario;
 
-        using var next = await NextTurnAsync(scenario, enemy, Everything(scenario));
+        using var next = await NextTurnAsync(scenario, Everything(scenario));
         next.EnsureSuccessStatusCode();
         var seen = Assert.Single(await SightingsAsync(scenario));
 
@@ -143,7 +187,7 @@ public sealed class SightingTests : ApiTest
         var (scenario, enemy) = await StartedAsync();
         using var _ = scenario;
 
-        using var next = await NextTurnAsync(scenario, enemy, Everything(scenario));
+        using var next = await NextTurnAsync(scenario, Everything(scenario));
         next.EnsureSuccessStatusCode();
 
         var email = await Emails.WaitForEmailToAsync("commander@example.com", "turn 2 has started");
@@ -163,7 +207,6 @@ public sealed class SightingTests : ApiTest
 
         using var next = await NextTurnAsync(
             scenario,
-            enemy,
             Everything(scenario) with
             {
                 ShowsHex = false,
@@ -187,7 +230,7 @@ public sealed class SightingTests : ApiTest
         var (scenario, enemy) = await StartedAsync();
         using var _ = scenario;
 
-        using var next = await NextTurnAsync(scenario, enemy);
+        using var next = await NextTurnAsync(scenario);
         next.EnsureSuccessStatusCode();
 
         Assert.Empty(await SightingsAsync(scenario));
@@ -204,7 +247,6 @@ public sealed class SightingTests : ApiTest
 
         using var next = await NextTurnAsync(
             scenario,
-            enemy,
             Everything(scenario),
             Everything(scenario, new Hex(3, -1))
         );
@@ -220,7 +262,7 @@ public sealed class SightingTests : ApiTest
         var (scenario, enemy) = await StartedAsync();
         using var _ = scenario;
 
-        using var next = await NextTurnAsync(scenario, enemy, Everything(scenario, new Hex(2, -1)));
+        using var next = await NextTurnAsync(scenario, Everything(scenario, new Hex(2, -1)));
 
         await next.AssertValidationProblemAsync("sightings");
     }
@@ -231,14 +273,7 @@ public sealed class SightingTests : ApiTest
         var (scenario, enemy) = await StartedAsync();
         using var _ = scenario;
 
-        using var next = await NextTurnAsync(
-            scenario,
-            enemy,
-            Everything(scenario) with
-            {
-                Size = null,
-            }
-        );
+        using var next = await NextTurnAsync(scenario, Everything(scenario) with { Size = null });
 
         await next.AssertValidationProblemAsync("sightings");
     }
@@ -254,7 +289,7 @@ public sealed class SightingTests : ApiTest
     {
         var (scenario, enemy) = await StartedAsync();
         using var _ = scenario;
-        using var next = await NextTurnAsync(scenario, enemy, Everything(scenario));
+        using var next = await NextTurnAsync(scenario, Everything(scenario));
 
         Assert.Equal(seen, (await SightingsAsync(scenario, role)).Count);
     }
@@ -283,7 +318,6 @@ public sealed class SightingTests : ApiTest
 
         using var next = await NextTurnAsync(
             scenario,
-            enemy,
             Everything(scenario) with
             {
                 Strength = SightingStrength.Exact,
@@ -304,7 +338,6 @@ public sealed class SightingTests : ApiTest
 
         using var next = await NextTurnAsync(
             scenario,
-            enemy,
             Everything(scenario) with
             {
                 Strength = SightingStrength.Exact,
@@ -316,5 +349,81 @@ public sealed class SightingTests : ApiTest
 
         Assert.Equal([UnitType.LineInfantry, UnitType.LightCavalry], seen.UnitTypes);
         Assert.Equal(40, seen.Points);
+    }
+
+    [Fact]
+    public async Task StartNextTurn_AnAlliedSighting_IsKeptAsAllied()
+    {
+        var (scenario, _) = await StartedAsync(ally: true);
+        using var __ = scenario;
+        var due = await scenario
+            .As(Role.Umpire)
+            .GetAsAsync<List<SightingDueResponse>>(
+                $"/api/campaigns/{scenario.CampaignId}/sightings/due"
+            );
+        var allies = due!.Single(s => s.ObservingArmyId == scenario.ArmyId && s.Allied);
+
+        using var next = await NextTurnAsync(
+            scenario,
+            Everything(scenario, Allies) with
+            {
+                Strength = SightingStrength.Exact,
+                Allied = true,
+            }
+        );
+        next.EnsureSuccessStatusCode();
+        var seen = Assert.Single(await SightingsAsync(scenario));
+
+        Assert.Equal((Allies.Q, Allies.R), (allies.Q, allies.R));
+        Assert.Equal((true, 25, false), (seen.Allied, seen.Points, seen.ByUmpire));
+        Assert.Equal([allies.Units[0].ArmyId], seen.ArmyIds);
+    }
+
+    [Fact]
+    public async Task StartNextTurn_AnAlliedSightingOfTheEnemysHex_IsAValidationError()
+    {
+        var (scenario, _) = await StartedAsync(ally: true);
+        using var __ = scenario;
+
+        using var next = await NextTurnAsync(scenario, Everything(scenario) with { Allied = true });
+
+        await next.AssertValidationProblemAsync("sightings");
+    }
+
+    [Fact]
+    public async Task StartNextTurn_AnEnemySightingOfTheAlliesHex_IsAValidationError()
+    {
+        var (scenario, _) = await StartedAsync(ally: true);
+        using var __ = scenario;
+
+        using var next = await NextTurnAsync(scenario, Everything(scenario, Allies));
+
+        await next.AssertValidationProblemAsync("sightings");
+    }
+
+    [Fact]
+    public async Task StartNextTurn_AnAlliedSighting_IsApartInTheCommandersTurnEmail()
+    {
+        var (scenario, _) = await StartedAsync(ally: true);
+        using var __ = scenario;
+
+        using var next = await NextTurnAsync(
+            scenario,
+            Everything(scenario, Allies) with
+            {
+                ShowsArmies = false,
+                Allied = true,
+            }
+        );
+        next.EnsureSuccessStatusCode();
+
+        var email = await Emails.WaitForEmailToAsync("commander@example.com", "turn 2 has started");
+        Assert.Contains("Allied sightings", email.TextBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("Enemy sightings", email.TextBody, StringComparison.Ordinal);
+        Assert.Contains(
+            "- Hex (−1, 0): Allied troops: 1 line infantry, a medium force.",
+            email.TextBody,
+            StringComparison.Ordinal
+        );
     }
 }

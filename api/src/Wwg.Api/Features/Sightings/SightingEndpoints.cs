@@ -26,7 +26,8 @@ internal static class SightingEndpoints
 
     /// <summary>
     /// The sightings the open turn's orders give (Umpire or Admin): for each army, each hex of the
-    /// other side's units its units would see where the orders leave them, by the map's terrain.
+    /// other side's units, and of its allies' (decision 0055), its units would see where the
+    /// orders leave them, by the map's terrain.
     /// What starting the next turn asks the Umpire to shape.
     /// </summary>
     internal static async Task<Ok<List<SightingDueResponse>>> ListSightingsDueAsync(
@@ -43,7 +44,8 @@ internal static class SightingEndpoints
                     Sight.Roughly(c.At, c.Observer),
                     c.Screened,
                     Sighted(c.Units),
-                    Sighted(c.Hidden)
+                    Sighted(c.Hidden),
+                    c.Allied
                 ))
                 .ToList()
         );
@@ -110,7 +112,8 @@ internal static class SightingEndpoints
                         s.Points,
                         s.ByUmpire,
                         s.SharedByArmyId,
-                        s.Afloat
+                        s.Afloat,
+                        s.Allied
                     );
                 })
                 .ToList()
@@ -126,7 +129,8 @@ internal static class SightingEndpoints
     {
         var (_, next) = await Whereabouts.LoadAsync(db, campaignId, cancellationToken);
         var ground = await GroundAsync(db, campaignId, cancellationToken);
-        return Sight.Candidates(next, hex => ground.GetValueOrDefault(hex, Terrain.Flat));
+        var armies = await Allies.LoadAsync(db, campaignId, cancellationToken);
+        return Sight.Candidates(next, hex => ground.GetValueOrDefault(hex, Terrain.Flat), armies);
     }
 
     /// <summary>Each hex's ground on the map (Flat where nothing's stored).</summary>

@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Wwg.Api.Data;
 using Wwg.Api.Data.Entities;
 using Wwg.Api.Features.Maps;
@@ -39,29 +38,37 @@ internal static class SightingRecords
 
         var (_, next) = await Whereabouts.LoadAsync(db, campaignId, cancellationToken);
         var found = (await SightingEndpoints.DueAsync(db, campaignId, cancellationToken))
-            .Select(c => (c.ObservingArmyId, c.At))
+            .Select(c => (c.ObservingArmyId, c.At, c.Allied))
             .ToHashSet();
-        var sides = await db
-            .Armies.AsNoTracking()
-            .Where(a => a.CampaignId == campaignId)
-            .ToDictionaryAsync(a => a.Id, a => a.SideId, cancellationToken);
+        var armies = await Allies.LoadAsync(db, campaignId, cancellationToken);
         foreach (
             var request in confirmed
-                .GroupBy(r => (r.ObservingArmyId, r.Q, r.R))
+                .GroupBy(r => (r.ObservingArmyId, r.Q, r.R, r.Allied))
                 .Select(g => g.Last())
         )
         {
-            if (!sides.TryGetValue(request.ObservingArmyId, out var side))
+            if (!armies.TryGetValue(request.ObservingArmyId, out var army))
             {
                 return "That army isn't in this campaign.";
             }
 
             var hex = new Hex(request.Q, request.R);
-            var there = next.Where(p => p.At == hex && p.SideId != side).ToList();
-            var seen = request.PastScreen ? there : Sight.Screen(there).Seen;
+            var there = next.Where(p =>
+                    p.At == hex
+                    && (
+                        request.Allied
+                            ? armies.AreAllies(request.ObservingArmyId, p.ArmyId)
+                            : p.SideId != army.SideId
+                    )
+                )
+                .ToList();
+            // Allies don't screen from friends (decision 0055): all of theirs there are seen.
+            var seen = request.PastScreen || request.Allied ? there : Sight.Screen(there).Seen;
             if (seen.Count == 0)
             {
-                return $"Hex ({request.Q}, {request.R}) holds none of the other side's units.";
+                return request.Allied
+                    ? $"Hex ({request.Q}, {request.R}) holds none of the army's allies."
+                    : $"Hex ({request.Q}, {request.R}) holds none of the other side's units.";
             }
             if (request.Strength == SightingStrength.Rough && request.Size is null)
             {
@@ -95,7 +102,7 @@ internal static class SightingRecords
         Hex hex,
         List<UnitPlace> seen,
         List<UnitPlace> places,
-        HashSet<(Guid, Hex)> found
+        HashSet<(Guid, Hex, bool)> found
     ) =>
         New(
             request.ObservingArmyId,
@@ -111,12 +118,14 @@ internal static class SightingRecords
             ),
             seen,
             places,
-            byUmpire: !found.Contains((request.ObservingArmyId, hex))
+            byUmpire: !found.Contains((request.ObservingArmyId, hex, request.Allied)),
+            allied: request.Allied
         );
 
     /// <summary>
-    /// A sighting (not added) of the units seen in a hex, shaped as the Umpire chose: where it was
-    /// roughly, from the observing army's nearest unit in <paramref name="places"/>.
+    /// A sighting (not added) of the units seen in a hex, the enemy's or allies', shaped as the
+    /// Umpire chose: where it was roughly, from the observing army's nearest unit in
+    /// <paramref name="places"/>.
     /// </summary>
     public static Sighting New(
         Guid observingArmyId,
@@ -125,7 +134,8 @@ internal static class SightingRecords
         SightingShape shape,
         List<UnitPlace> seen,
         List<UnitPlace> places,
-        bool byUmpire
+        bool byUmpire,
+        bool allied
     )
     {
         var observer = places
@@ -146,6 +156,7 @@ internal static class SightingRecords
             Points = shape.Strength == SightingStrength.Exact ? seen.Sum(p => p.Points) : null,
             Afloat = shape.ShowsAfloat ? seen.Any(p => p.Afloat) : null,
             ByUmpire = byUmpire,
+            Allied = allied,
         };
     }
 }

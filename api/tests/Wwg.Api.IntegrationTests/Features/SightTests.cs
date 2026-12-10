@@ -40,13 +40,25 @@ public sealed class SightTests : ApiTest
         response.EnsureSuccessStatusCode();
     }
 
-    private static async Task<Guid> EnemyArmyAsync(CampaignScenario scenario)
+    private static Task<Guid> EnemyArmyAsync(CampaignScenario scenario) =>
+        ArmyAsync(scenario, "Prussians", scenario.OtherSideId, null);
+
+    /// <summary>An army of the scenario's side (decision 0055), commanded by its Player.</summary>
+    private static Task<Guid> AllyArmyAsync(CampaignScenario scenario) =>
+        ArmyAsync(scenario, "Austrians", scenario.SideId, scenario.PlayerMemberId);
+
+    private static async Task<Guid> ArmyAsync(
+        CampaignScenario scenario,
+        string name,
+        Guid side,
+        Guid? commander
+    )
     {
         using var created = await scenario
             .As(Role.Umpire)
             .PostAsJsonAsync(
                 new Uri($"/api/campaigns/{scenario.CampaignId}/armies", UriKind.Relative),
-                new CreateArmyRequest("Prussians", null, scenario.OtherSideId),
+                new CreateArmyRequest(name, commander, side),
                 Token
             );
         return (await created.Content.ReadAsAsync<ArmyResponse>())!.Id;
@@ -225,6 +237,77 @@ public sealed class SightTests : ApiTest
             StringComparer.Ordinal
         );
         Assert.Empty(seen.ScreenedUnits);
+    }
+
+    [Fact]
+    public async Task ListSightingsDue_AnAllyInSight_IsDueAsAllied()
+    {
+        using var scenario = await StartedAsync();
+        var ally = await AllyArmyAsync(scenario);
+        await EnemyAsync(scenario, ally, new Hex(1, 0), "Allied brigade");
+        await EnemyAsync(scenario, ally, new Hex(2, -1), "Far brigade");
+
+        var seen = Assert.Single(await SeenAsync(scenario));
+
+        Assert.Equal((1, 0, true), (seen.Q, seen.R, seen.Allied));
+        Assert.Equal("Allied brigade", Assert.Single(seen.Units).Name);
+    }
+
+    [Fact]
+    public async Task ListSightingsDue_AnAllysScreen_HidesNothingFromFriends()
+    {
+        using var scenario = await StartedAsync();
+        var ally = await AllyArmyAsync(scenario);
+        await ScreenAsync(scenario, ally, new Hex(1, 0), "Hussars");
+        await EnemyAsync(scenario, ally, new Hex(1, 0), "Brigade");
+
+        var seen = Assert.Single(await SeenAsync(scenario));
+
+        Assert.Equal(
+            ["Brigade", "Hussars"],
+            seen.Units.Select(u => u.Name),
+            StringComparer.Ordinal
+        );
+        Assert.Empty(seen.ScreenedUnits);
+    }
+
+    [Fact]
+    public async Task ListSightingsDue_TheEnemyAndAnAllyInOneHex_OneSightingOfEach()
+    {
+        using var scenario = await StartedAsync();
+        await EnemyAsync(scenario, await EnemyArmyAsync(scenario), new Hex(1, 0), "Brigade");
+        await EnemyAsync(scenario, await AllyArmyAsync(scenario), new Hex(1, 0), "Allied brigade");
+
+        var seen = await SeenAsync(scenario);
+
+        Assert.Equal(
+            [(false, "Brigade"), (true, "Allied brigade")],
+            seen.Select(s => (s.Allied, Assert.Single(s.Units).Name))
+        );
+    }
+
+    [Fact]
+    public async Task ListSightingsDue_TheCommandersOtherArmy_IsntDue()
+    {
+        using var scenario = await StartedAsync();
+        var other = await ArmyAsync(
+            scenario,
+            "Second Corps",
+            scenario.SideId,
+            scenario.CommanderMemberId
+        );
+        await EnemyAsync(scenario, other, new Hex(1, 0), "Brigade");
+
+        Assert.Empty(await SeenAsync(scenario));
+    }
+
+    [Fact]
+    public async Task ListSightingsDue_TheEnemy_IsntAllied()
+    {
+        using var scenario = await StartedAsync();
+        await EnemyAsync(scenario, await EnemyArmyAsync(scenario), new Hex(1, 0), "Brigade");
+
+        Assert.False(Assert.Single(await SeenAsync(scenario)).Allied);
     }
 
     [Theory]

@@ -150,6 +150,7 @@ internal static class Couriers
                 Afloat = s.Afloat,
                 ByUmpire = s.ByUmpire,
                 SharedByArmyId = s.SharedByArmyId ?? report.FromArmyId,
+                Allied = s.Allied,
             })
         );
     }

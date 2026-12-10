@@ -95,7 +95,8 @@ internal static class UmpireReports
                     ),
                     seen,
                     now,
-                    byUmpire: true
+                    byUmpire: true,
+                    allied: false
                 );
             })
             .ToList();

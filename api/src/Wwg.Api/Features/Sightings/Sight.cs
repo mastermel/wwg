@@ -4,22 +4,28 @@ using Wwg.Api.Features.Turns;
 
 namespace Wwg.Api.Features.Sightings;
 
-/// <summary>Another side's hex an army can see, where a turn leaves the units.</summary>
+/// <summary>
+/// A hex of the other side's units, or of its allies' (decision 0055), that an army can see, where
+/// a turn leaves the units.
+/// </summary>
 /// <param name="ObservingArmyId">The army that sees it.</param>
 /// <param name="At">The hex.</param>
 /// <param name="Observer">Its unit nearest the hex, for where it is roughly.</param>
-/// <param name="Screened">The observed side's screening units stand in the way: perhaps a screen.</param>
+/// <param name="Screened">The enemy's screening units stand in the way: perhaps a screen.</param>
 /// <param name="Units">
-/// The other side's units seen there: only those screening, where some are (decision 0026).
+/// The units seen there: of the enemy, only those screening, where some are (decision 0026); of
+/// allies, all of them.
 /// </param>
-/// <param name="Hidden">The other side's units there that the screen hides.</param>
+/// <param name="Hidden">The enemy's units there that the screen hides; none of allies.</param>
+/// <param name="Allied">Whether the units are allies' rather than the enemy's.</param>
 internal sealed record SightCandidate(
     Guid ObservingArmyId,
     Hex At,
     UnitPlace Observer,
     bool Screened,
     List<UnitPlace> Units,
-    List<UnitPlace> Hidden
+    List<UnitPlace> Hidden,
+    bool Allied = false
 );
 
 /// <summary>
@@ -91,19 +97,27 @@ internal static class Sight
     }
 
     /// <summary>
-    /// Every army's sightings where the units are: each hex of the other side's units that one of
-    /// its units can see, with its nearest observer, by army then hex.
+    /// Every army's sightings where the units are: each hex of the other side's units, and each
+    /// hex of its allies' (decision 0055), that one of its units can see, with its nearest
+    /// observer, by army, then the enemy's before allies', then hex.
     /// </summary>
     public static List<SightCandidate> Candidates(
         IReadOnlyList<UnitPlace> places,
-        Func<Hex, Terrain> ground
+        Func<Hex, Terrain> ground,
+        IReadOnlyDictionary<Guid, ArmyKin> armies
     )
     {
         var candidates = new List<SightCandidate>();
         foreach (var army in places.GroupBy(p => p.ArmyId))
         {
             var side = army.First().SideId;
-            foreach (var hex in places.Where(p => p.SideId != side).GroupBy(p => p.At))
+            var enemy = places.Where(p => p.SideId != side).GroupBy(p => p.At);
+            var allied = places.Where(p => armies.AreAllies(army.Key, p.ArmyId)).GroupBy(p => p.At);
+            foreach (
+                var (hex, isAllied) in enemy
+                    .Select(h => (h, false))
+                    .Concat(allied.Select(h => (h, true)))
+            )
             {
                 var seeing = army.Select(o =>
                         (Observer: o, Between: Between(ground, o.At, hex.Key))
@@ -116,12 +130,15 @@ internal static class Sight
                     continue;
                 }
 
+                // The enemy's screen stands in the way of either; allies don't screen from friends.
                 var screened = seeing.All(x =>
                     x.Between!.Any(h =>
                         places.Any(p => p.At == h && p.SideId != side && p.Screening)
                     )
                 );
-                var (seen, hidden) = Screen([.. hex]);
+                var (seen, hidden) = isAllied
+                    ? (hex.ToList(), new List<UnitPlace>())
+                    : Screen([.. hex]);
                 candidates.Add(
                     new(
                         army.Key,
@@ -129,7 +146,8 @@ internal static class Sight
                         seeing[0].Observer,
                         screened && seeing[0].Between!.Count > 0,
                         seen,
-                        hidden
+                        hidden,
+                        isAllied
                     )
                 );
             }
@@ -137,7 +155,11 @@ internal static class Sight
 
         return
         [
-            .. candidates.OrderBy(c => c.ObservingArmyId).ThenBy(c => c.At.R).ThenBy(c => c.At.Q),
+            .. candidates
+                .OrderBy(c => c.ObservingArmyId)
+                .ThenBy(c => c.Allied)
+                .ThenBy(c => c.At.R)
+                .ThenBy(c => c.At.Q),
         ];
     }
 

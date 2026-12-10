@@ -21,7 +21,8 @@ public enum ForceSize
 }
 
 /// <summary>
-/// What an army saw of a hex of the other side's units, for a turn (decision 0020), as the Umpire
+/// What an army saw of a hex of the other side's units, or of its allies' (decision 0055), for a
+/// turn (decision 0020), as the Umpire
 /// shaped it when that turn started: kept, drawn in full on its turn and faded for the 3 after.
 /// What was seen is copied in, as it was then.
 /// </summary>
@@ -65,4 +66,7 @@ internal sealed class Sighting : Entity
 
     /// <summary>The ally whose report brought it (step 49c), or null for the army's own.</summary>
     public Guid? SharedByArmyId { get; set; }
+
+    /// <summary>Of the army's allies rather than of the enemy (decision 0055).</summary>
+    public bool Allied { get; set; }
 }
