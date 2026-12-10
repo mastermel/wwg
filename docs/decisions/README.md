@@ -95,3 +95,4 @@ A reversal gets a new entry.
 | [0052](0052-force-march-a-hex-faster.md) | A force march is a hex a turn faster, on every ground | 2026-11-25 |
 | [0053](0053-time-of-day-march-a-hex.md) | The time of day's march is a hex a turn, on every ground | 2026-11-25 |
 | [0054](0054-private-map-markers.md) | Everyone can keep their own markers on the map | 2026-11-25 |
+| [0055](0055-allies-sight-each-other.md) | Allies sight each other, as the Umpire shapes it | 2026-12-10 |

@@ -3395,3 +3395,17 @@ build on positions.
       switch.
     - ✅ **80c. End to end:** a Player adds a marker from a hex's drawer, edits and removes it, and
       another member never sees it.
+81. **Allied sightings** (decision 0055), in parts:
+    - **81a. The API:** `Sighting.Allied` (a migration); `Sight.Candidates` also yields each army's
+      hexes of its own side's units (not its own army's, nor its commander's other armies'), with
+      no screen hiding them; `allied` on `SightingDueResponse`, `SightingRequest`,
+      `UmpireSightingRequest` and `SightingResponse`, a request's hex checked against the side it
+      names; one sighting per observer, hex and `allied`; the Umpire's reports accept allied
+      sightings.
+    - **81b. In the app:** `SightingsFields`' **Allies in sight** group (prefilled with exact
+      strength, **Skip all**, **Add a sighting** offering allied hexes); **Allied troops** in
+      `sightings.ts`, a friendly style in `SightingMarkers` and its legend, `SightingsPanel` listing
+      enemy and allied apart; turn news and the turn-started email counting them apart;
+      `SendIntelligenceModal` sending the allies' chosen units as positions or as sightings.
+    - **81c. End to end:** the Umpire starts a turn with an allied sighting, and its observer sees
+      it as allied troops.
