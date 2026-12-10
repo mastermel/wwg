@@ -349,4 +349,56 @@ public sealed class UmpireReportTests : ApiTest
 
         Assert.Equal(expected, sent.StatusCode);
     }
+
+    [Fact]
+    public async Task SendUmpireReport_AnAlliedSighting_IsTheArmysAsAllied()
+    {
+        var (scenario, units) = await StartedAsync();
+        using var _ = scenario;
+
+        using var sent = await SendAsync(
+            scenario,
+            new(null, [], [Sighting(units.Ally) with { Allied = true }])
+        );
+
+        Assert.Equal(HttpStatusCode.Created, sent.StatusCode);
+        var seen = Assert.Single(
+            (
+                await scenario
+                    .As(Role.Commander)
+                    .GetAsAsync<List<SightingResponse>>(
+                        $"/api/campaigns/{scenario.CampaignId}/sightings"
+                    )
+            )!
+        );
+        Assert.Equal((true, true, 20), (seen.Allied, seen.ByUmpire, seen.Points));
+    }
+
+    [Fact]
+    public async Task SendUmpireReport_AnAlliedSightingOfTheEnemy_IsAValidationError()
+    {
+        var (scenario, units) = await StartedAsync();
+        using var _ = scenario;
+
+        using var sent = await SendAsync(
+            scenario,
+            new(null, [], [Sighting(units.Guard) with { Allied = true }])
+        );
+
+        await sent.AssertValidationProblemAsync("sightings");
+    }
+
+    [Fact]
+    public async Task SendUmpireReport_AnAlliedSightingOfTheArmysOwnUnits_IsAValidationError()
+    {
+        var (scenario, _) = await StartedAsync();
+        using var __ = scenario;
+
+        using var sent = await SendAsync(
+            scenario,
+            new(null, [], [Sighting(scenario.UnitId) with { Allied = true }])
+        );
+
+        await sent.AssertValidationProblemAsync("sightings");
+    }
 }

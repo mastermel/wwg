@@ -1111,7 +1111,7 @@
         "tags": [
           "Intelligence"
         ],
-        "summary": "Sends the army the Umpire's own report (Umpire or Admin; decision 0035), arriving at once\nwith no courier: a note, where the chosen units of its side are, and sightings of the chosen\nunits of the other side, each as the open turn started. Only once the campaign is under way.",
+        "summary": "Sends the army the Umpire's own report (Umpire or Admin; decision 0035), arriving at once\nwith no courier: a note, where the chosen units of its side are, and sightings of the chosen\nunits of the other side or of its allies (decision 0055), each as the open turn started.\nOnly once the campaign is under way.",
         "operationId": "SendUmpireReport",
         "parameters": [
           {
@@ -10195,10 +10195,10 @@
             "items": {
               "$ref": "#/components/schemas/UmpireSightingRequest"
             },
-            "description": "Sightings of the other side's units, one per hex, shaped as the Umpire chooses."
+            "description": "Sightings of the other side's units or of its allies', one per hex, shaped as the Umpire\nchooses."
           }
         },
-        "description": "The Umpire's report to an army (decision 0035), arriving at once: a note, where some of its\nside's units are, and sightings of some of the other side's. Each as the open turn started."
+        "description": "The Umpire's report to an army (decision 0035), arriving at once: a note, where some of its\nside's units are, and sightings of some of the other side's or of its allies' (decision 0055).\nEach as the open turn started."
       },
       "SetHoldingRequest": {
         "required": [
@@ -10983,9 +10983,14 @@
             "type": "boolean",
             "description": "Whether they learn if the force is on boats.",
             "default": false
+          },
+          "allied": {
+            "type": "boolean",
+            "description": "Whether it's of the recipient's allies rather than of the enemy.",
+            "default": false
           }
         },
-        "description": "A sighting in the Umpire's report (decision 0035): of the chosen units of the other side, all in\none hex, shaped as the Umpire's sightings are as a turn starts (decision 0020)."
+        "description": "A sighting in the Umpire's report (decision 0035): of the chosen units of the other side, or of\nthe recipient's allies (decision 0055), all in one hex, shaped as the Umpire's sightings are as\na turn starts (decision 0020)."
       },
       "UndoOrdersRequest": {
         "required": [

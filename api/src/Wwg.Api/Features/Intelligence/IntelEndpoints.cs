@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Wwg.Api.Data;
 using Wwg.Api.Data.Entities;
 using Wwg.Api.Features.Maps;
+using Wwg.Api.Features.Sightings;
 using Wwg.Api.Features.Turns;
 using Wwg.Api.Infrastructure.Auth;
 
@@ -109,7 +110,8 @@ internal static class IntelEndpoints
     /// <summary>
     /// Sends the army the Umpire's own report (Umpire or Admin; decision 0035), arriving at once
     /// with no courier: a note, where the chosen units of its side are, and sightings of the chosen
-    /// units of the other side, each as the open turn started. Only once the campaign is under way.
+    /// units of the other side or of its allies (decision 0055), each as the open turn started.
+    /// Only once the campaign is under way.
     /// </summary>
     internal static async Task<
         Results<Created<ReportResponse>, ValidationProblem, ProblemHttpResult>
@@ -133,17 +135,14 @@ internal static class IntelEndpoints
             );
         }
 
-        var side = await db
-            .Armies.Where(a => a.Id == id)
-            .Select(a => (Guid?)a.SideId)
-            .SingleOrDefaultAsync(cancellationToken);
-        if (side is not { } sideId)
+        var armies = await Allies.LoadAsync(db, campaignId, cancellationToken);
+        if (!armies.ContainsKey(id))
         {
             return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         var (now, _) = await Whereabouts.LoadAsync(db, campaignId, cancellationToken);
-        if (UmpireReports.Problem(request, sideId, now) is var (field, message))
+        if (UmpireReports.Problem(request, id, armies, now) is var (field, message))
         {
             return Invalid(field, message);
         }

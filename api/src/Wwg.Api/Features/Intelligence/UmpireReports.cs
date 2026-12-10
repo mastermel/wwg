@@ -9,14 +9,17 @@ internal static class UmpireReports
 {
     /// <summary>
     /// Why the request won't do, as a field and a message, or null: positions of the recipient's
-    /// side, sightings of the other side's units in one hex, and something to send.
+    /// side, sightings of the other side's units or of the recipient's allies' (decision 0055) in
+    /// one hex, and something to send.
     /// </summary>
     public static (string Field, string Message)? Problem(
         SendUmpireReportRequest request,
-        Guid sideId,
+        Guid armyId,
+        IReadOnlyDictionary<Guid, ArmyKin> armies,
         IReadOnlyList<UnitPlace> now
     )
     {
+        var sideId = armies[armyId].SideId;
         var places = now.ToDictionary(p => p.UnitId);
         if (request.Positions.Any(id => !places.ContainsKey(id)))
         {
@@ -40,7 +43,14 @@ internal static class UmpireReports
                 );
             }
             var units = sighting.UnitIds.Select(id => places[id]).ToList();
-            if (units.Any(u => u.SideId == sideId))
+            if (sighting.Allied && units.Any(u => !armies.AreAllies(armyId, u.ArmyId)))
+            {
+                return (
+                    "sightings",
+                    "Allied sightings are of the army's allies, not of its own commander's armies."
+                );
+            }
+            if (!sighting.Allied && units.Any(u => u.SideId == sideId))
             {
                 return (
                     "sightings",
@@ -96,7 +106,7 @@ internal static class UmpireReports
                     seen,
                     now,
                     byUmpire: true,
-                    allied: false
+                    allied: s.Allied
                 );
             })
             .ToList();
