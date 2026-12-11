@@ -17,9 +17,14 @@ import type {
   SightingStrength,
 } from "@/api/generated/model";
 import type { UnitInHex } from "@/features/maps/contact";
-import { hexKey, hexName } from "@/features/maps/hex-grid";
-import { suggestedSize } from "@/features/maps/sightings";
-import { shownUnits, type SightingEntry, withPastScreen } from "@/features/maps/sighting-entries";
+import { hexName } from "@/features/maps/hex-grid";
+import { areAllies, suggestedSize } from "@/features/maps/sightings";
+import {
+  entryKey,
+  shownUnits,
+  type SightingEntry,
+  withPastScreen,
+} from "@/features/maps/sighting-entries";
 import { hasStats, unitTypeLabels } from "@/features/units/unit-types";
 
 const strengths: { value: SightingStrength; label: string }[] = [
@@ -52,6 +57,8 @@ interface SightingsFieldsProps {
   canAdd?: boolean;
   /** What the list is, under its heading. */
   intro?: string;
+  /** What the list of allies' sightings is (decision 0055), under its heading. */
+  alliedIntro?: string;
   /** What's said when there's none. */
   empty?: string;
   /** Each sighting's name. */
@@ -60,7 +67,8 @@ interface SightingsFieldsProps {
 
 /**
  * The start-turn dialog's sightings (step 49b, decision 0020): each army's sight of the other
- * side's hexes, prefilled, for the Umpire to change, leave out or add to. Also the Umpire's report's
+ * side's hexes, prefilled, for the Umpire to change, leave out or add to; then, apart, its sight of
+ * its allies' (decision 0055), which the Umpire can skip all at once. Also the Umpire's report's
  * (step 70b, decision 0035), which adds none by hand.
  */
 export function SightingsFields({
@@ -70,37 +78,43 @@ export function SightingsFields({
   places,
   canAdd = true,
   intro = "What each army sees of the other side as the next turn starts: choose what it learns, or leave one out.",
+  alliedIntro = "What each army sees of its allies: their screens hide nothing from friends.",
   empty = "No army has the other side in sight.",
-  labelOf = (entry, armyName) => `${armyName} sees ${hexName(entry)}`,
+  labelOf = (entry, armyName) =>
+    `${armyName} sees ${entry.allied ? "allies in " : ""}${hexName(entry)}`,
 }: SightingsFieldsProps) {
   const [adding, setAdding] = useState<{ armyId: string | null; hex: string | null } | null>(null);
   const change = (index: number, changes: Partial<SightingEntry>) => {
     onChange(entries.map((e, i) => (i === index ? { ...e, ...changes } : e)));
   };
   const armyName = (id: string) => armies.find((a) => a.id === id)?.name ?? "An army";
-  // The other side's hexes an army has no sighting of yet, for adding one.
+  // The other side's hexes, then its allies', that an army has no sighting of yet, for adding one.
   const addable = (armyId: string) => {
     const side = armies.find((a) => a.id === armyId)?.side.id;
-    const taken = new Set(
-      entries.filter((e) => e.observingArmyId === armyId).map((e) => hexKey(e)),
-    );
-    const hexes = new Map<string, UnitInHex[]>();
-    for (const place of places.filter((p) => p.army.side.id !== side)) {
-      const key = hexKey(place.hex);
-      if (!taken.has(key)) hexes.set(key, [...(hexes.get(key) ?? []), place]);
+    const taken = new Set(entries.filter((e) => e.observingArmyId === armyId).map(entryKey));
+    const hexes = new Map<string, { q: number; r: number; allied: boolean; units: UnitInHex[] }>();
+    for (const place of places) {
+      const allied = areAllies(armies, armyId, place.army.id);
+      if (!allied && place.army.side.id === side) continue;
+      const key = entryKey({ ...place.hex, allied });
+      if (taken.has(key)) continue;
+      const found = hexes.get(key) ?? { ...place.hex, allied, units: [] };
+      hexes.set(key, { ...found, units: [...found.units, place] });
     }
-    return [...hexes.values()].map((units) => ({
-      value: hexKey(units[0]?.hex ?? { q: 0, r: 0 }),
-      label: `${hexName(units[0]?.hex ?? { q: 0, r: 0 })}: ${units.map((u) => u.unit.name).join(", ")}`,
-      units,
-    }));
+    return [...hexes.entries()]
+      .sort(([, a], [, b]) => Number(a.allied) - Number(b.allied))
+      .map(([value, hex]) => ({
+        value,
+        label: `${hex.allied ? "Allies in " : ""}${hexName(hex)}: ${hex.units.map((u) => u.unit.name).join(", ")}`,
+        hex,
+      }));
   };
   const add = () => {
     if (!adding?.armyId || !adding.hex) return;
     const found = addable(adding.armyId).find((h) => h.value === adding.hex);
     if (!found) return;
-    const [q = 0, r = 0] = found.value.split(",").map(Number);
-    const units = found.units.map((u) => ({
+    const { q, r, allied } = found.hex;
+    const units = found.hex.units.map((u) => ({
       unitId: u.unit.id,
       armyId: u.army.id,
       name: u.unit.name,
@@ -120,16 +134,148 @@ export function SightingsFields({
         screenedUnits: [],
         pastScreen: false,
         byHand: true,
+        allied,
         include: true,
         showsHex: true,
         showsArmies: true,
         showsTypes: true,
         showsAfloat: units.some((u) => u.afloat),
-        strength: "Rough",
+        strength: allied ? "Exact" : "Rough",
         size: suggestedSize(units.reduce((sum, u) => sum + u.points, 0)),
       },
     ]);
     setAdding(null);
+  };
+  const indexed = entries.map((entry, index) => ({ entry, index }));
+  const enemy = indexed.filter(({ entry }) => !entry.allied);
+  const allied = indexed.filter(({ entry }) => entry.allied);
+
+  const field = (entry: SightingEntry, index: number) => {
+    const label = labelOf(entry, armyName(entry.observingArmyId));
+    return (
+      <Stack
+        key={`${entry.observingArmyId}-${entryKey(entry)}`}
+        gap={6}
+        p="xs"
+        style={{ border: "1px solid var(--mantine-color-default-border)", borderRadius: 4 }}
+        role="group"
+        aria-label={label}
+      >
+        <Group justify="space-between" wrap="nowrap" gap="xs">
+          <Checkbox
+            label={label}
+            checked={entry.include}
+            onChange={(event) => {
+              change(index, { include: event.currentTarget.checked });
+            }}
+          />
+          {entry.screened && (
+            <Badge color="orange" variant="light">
+              Possible screen
+            </Badge>
+          )}
+          {entry.screenedUnits.length > 0 && (
+            <Badge color="orange" variant="light">
+              Screened hex
+            </Badge>
+          )}
+          {entry.byHand && (
+            <Badge color="gray" variant="light">
+              Added
+            </Badge>
+          )}
+        </Group>
+        <Text size="xs" c="dimmed">
+          {entry.whereabouts}. {describeUnits(entry.units)}.
+        </Text>
+        {entry.screenedUnits.length > 0 && (
+          <Text size="xs" c="dimmed">
+            Behind the screen: {describeUnits(entry.screenedUnits)}.
+          </Text>
+        )}
+        {entry.include && (
+          <>
+            <Group gap="md">
+              <Checkbox
+                size="xs"
+                label="The hex"
+                checked={entry.showsHex}
+                onChange={(event) => {
+                  change(index, { showsHex: event.currentTarget.checked });
+                }}
+              />
+              <Checkbox
+                size="xs"
+                label="Army and nation"
+                checked={entry.showsArmies}
+                onChange={(event) => {
+                  change(index, { showsArmies: event.currentTarget.checked });
+                }}
+              />
+              <Checkbox
+                size="xs"
+                label="Unit types"
+                checked={entry.showsTypes}
+                onChange={(event) => {
+                  change(index, { showsTypes: event.currentTarget.checked });
+                }}
+              />
+              {entry.screenedUnits.length > 0 && (
+                <Checkbox
+                  size="xs"
+                  label="Past the screen"
+                  checked={entry.pastScreen}
+                  onChange={(event) => {
+                    const past = event.currentTarget.checked;
+                    onChange(entries.map((e, i) => (i === index ? withPastScreen(e, past) : e)));
+                  }}
+                />
+              )}
+              {shownUnits(entry).some((u) => u.afloat) && (
+                <Checkbox
+                  size="xs"
+                  label="On boats"
+                  checked={entry.showsAfloat}
+                  onChange={(event) => {
+                    change(index, { showsAfloat: event.currentTarget.checked });
+                  }}
+                />
+              )}
+            </Group>
+            <Group gap="xs" align="flex-end">
+              <Stack gap={2}>
+                <Text size="xs" fw={500} id={`strength-${String(index)}`}>
+                  Strength
+                </Text>
+                <SegmentedControl
+                  size="xs"
+                  aria-labelledby={`strength-${String(index)}`}
+                  data={strengths}
+                  value={entry.strength}
+                  onChange={(value) => {
+                    change(index, { strength: value });
+                  }}
+                />
+              </Stack>
+              {entry.strength === "Rough" && (
+                <Select
+                  size="xs"
+                  w={110}
+                  label="Size"
+                  data={sizes}
+                  value={entry.size}
+                  allowDeselect={false}
+                  onChange={(value) => {
+                    if (value) change(index, { size: value });
+                  }}
+                  comboboxProps={{ withinPortal: false }}
+                />
+              )}
+            </Group>
+          </>
+        )}
+      </Stack>
+    );
   };
 
   return (
@@ -140,140 +286,35 @@ export function SightingsFields({
       <Text size="xs" c="dimmed">
         {intro}
       </Text>
-      {entries.length === 0 && (
+      {enemy.length === 0 && (
         <Text size="sm" c="dimmed">
           {empty}
         </Text>
       )}
-      {entries.map((entry, index) => {
-        const label = labelOf(entry, armyName(entry.observingArmyId));
-        return (
-          <Stack
-            key={`${entry.observingArmyId}-${hexKey(entry)}`}
-            gap={6}
-            p="xs"
-            style={{ border: "1px solid var(--mantine-color-default-border)", borderRadius: 4 }}
-            role="group"
-            aria-label={label}
-          >
-            <Group justify="space-between" wrap="nowrap" gap="xs">
-              <Checkbox
-                label={label}
-                checked={entry.include}
-                onChange={(event) => {
-                  change(index, { include: event.currentTarget.checked });
-                }}
-              />
-              {entry.screened && (
-                <Badge color="orange" variant="light">
-                  Possible screen
-                </Badge>
-              )}
-              {entry.screenedUnits.length > 0 && (
-                <Badge color="orange" variant="light">
-                  Screened hex
-                </Badge>
-              )}
-              {entry.byHand && (
-                <Badge color="gray" variant="light">
-                  Added
-                </Badge>
-              )}
-            </Group>
-            <Text size="xs" c="dimmed">
-              {entry.whereabouts}. {describeUnits(entry.units)}.
+      {enemy.map(({ entry, index }) => field(entry, index))}
+      {allied.length > 0 && (
+        <>
+          <Group justify="space-between" mt="xs">
+            <Text size="sm" fw={600}>
+              Allies in sight
             </Text>
-            {entry.screenedUnits.length > 0 && (
-              <Text size="xs" c="dimmed">
-                Behind the screen: {describeUnits(entry.screenedUnits)}.
-              </Text>
-            )}
-            {entry.include && (
-              <>
-                <Group gap="md">
-                  <Checkbox
-                    size="xs"
-                    label="The hex"
-                    checked={entry.showsHex}
-                    onChange={(event) => {
-                      change(index, { showsHex: event.currentTarget.checked });
-                    }}
-                  />
-                  <Checkbox
-                    size="xs"
-                    label="Army and nation"
-                    checked={entry.showsArmies}
-                    onChange={(event) => {
-                      change(index, { showsArmies: event.currentTarget.checked });
-                    }}
-                  />
-                  <Checkbox
-                    size="xs"
-                    label="Unit types"
-                    checked={entry.showsTypes}
-                    onChange={(event) => {
-                      change(index, { showsTypes: event.currentTarget.checked });
-                    }}
-                  />
-                  {entry.screenedUnits.length > 0 && (
-                    <Checkbox
-                      size="xs"
-                      label="Past the screen"
-                      checked={entry.pastScreen}
-                      onChange={(event) => {
-                        const past = event.currentTarget.checked;
-                        onChange(
-                          entries.map((e, i) => (i === index ? withPastScreen(e, past) : e)),
-                        );
-                      }}
-                    />
-                  )}
-                  {shownUnits(entry).some((u) => u.afloat) && (
-                    <Checkbox
-                      size="xs"
-                      label="On boats"
-                      checked={entry.showsAfloat}
-                      onChange={(event) => {
-                        change(index, { showsAfloat: event.currentTarget.checked });
-                      }}
-                    />
-                  )}
-                </Group>
-                <Group gap="xs" align="flex-end">
-                  <Stack gap={2}>
-                    <Text size="xs" fw={500} id={`strength-${String(index)}`}>
-                      Strength
-                    </Text>
-                    <SegmentedControl
-                      size="xs"
-                      aria-labelledby={`strength-${String(index)}`}
-                      data={strengths}
-                      value={entry.strength}
-                      onChange={(value) => {
-                        change(index, { strength: value });
-                      }}
-                    />
-                  </Stack>
-                  {entry.strength === "Rough" && (
-                    <Select
-                      size="xs"
-                      w={110}
-                      label="Size"
-                      data={sizes}
-                      value={entry.size}
-                      allowDeselect={false}
-                      onChange={(value) => {
-                        if (value) change(index, { size: value });
-                      }}
-                      comboboxProps={{ withinPortal: false }}
-                    />
-                  )}
-                </Group>
-              </>
-            )}
-          </Stack>
-        );
-      })}
+            <Button
+              size="compact-xs"
+              variant="subtle"
+              disabled={allied.every(({ entry }) => !entry.include)}
+              onClick={() => {
+                onChange(entries.map((e) => (e.allied ? { ...e, include: false } : e)));
+              }}
+            >
+              Skip all
+            </Button>
+          </Group>
+          <Text size="xs" c="dimmed">
+            {alliedIntro}
+          </Text>
+          {allied.map(({ entry, index }) => field(entry, index))}
+        </>
+      )}
       {!canAdd ? null : adding ? (
         <Stack gap="xs">
           <Select

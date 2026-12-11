@@ -724,6 +724,78 @@ describe("sightings when starting the next turn", () => {
     expect(await screen.findByText("Turn 2 has started.")).toBeInTheDocument();
     expect(requests.at(-1)?.body).toMatchObject({ sightings: [{ pastScreen: true }] });
   });
+
+  describe("of allies (decision 0055)", () => {
+    const due = (allied: boolean, q: number, name: string) => ({
+      observingArmyId: nord.id,
+      q,
+      r: 0,
+      whereabouts: `${String(q)} hexes south-east of Imperial Guard`,
+      screened: false,
+      units: [
+        {
+          unitId: `0192f5c1-0000-7000-8000-00000000b01${String(q)}`,
+          armyId: prussians.id,
+          name,
+          type: "LineInfantry",
+          points: 40,
+          afloat: false,
+        },
+      ],
+      screenedUnits: [],
+      allied,
+    });
+
+    async function openStart() {
+      const requests = serveUmpire(approved, armyTurn(prussians, { status: "Completed" }), []);
+      server.use(
+        http.get(`*/api/campaigns/${campaignId}/sightings/due`, () =>
+          HttpResponse.json([due(false, 1, "1st Brigade"), due(true, 2, "Allied brigade")]),
+        ),
+      );
+      const user = userEvent.setup();
+      await openMap();
+      await user.click(await screen.findByRole("button", { name: "Start turn 2" }));
+      const dialog = await screen.findByRole("dialog");
+      return { requests, user, dialog };
+    }
+
+    it("lists them apart, with their exact strength, and sends them as allied", async () => {
+      const { requests, user, dialog } = await openStart();
+
+      expect(await within(dialog).findByText("Allies in sight")).toBeInTheDocument();
+      const allies = within(dialog).getByRole("group", {
+        name: "Armée du Nord sees allies in Hex (2, 0)",
+      });
+      expect(allies).toHaveTextContent("Allied brigade (Line Infantry, 40 points)");
+      await user.click(within(dialog).getByRole("button", { name: "Start turn 2" }));
+
+      expect(await screen.findByText("Turn 2 has started.")).toBeInTheDocument();
+      expect(requests.at(-1)?.body).toMatchObject({
+        sightings: [
+          { q: 1, strength: "Rough", allied: false },
+          { q: 2, strength: "Exact", size: null, allied: true, pastScreen: false },
+        ],
+      });
+    });
+
+    it("skips them all at once", async () => {
+      const { requests, user, dialog } = await openStart();
+
+      await user.click(await within(dialog).findByRole("button", { name: "Skip all" }));
+      expect(
+        within(
+          within(dialog).getByRole("group", { name: "Armée du Nord sees allies in Hex (2, 0)" }),
+        ).getByRole("checkbox", { name: "Armée du Nord sees allies in Hex (2, 0)" }),
+      ).not.toBeChecked();
+      expect(within(dialog).getByRole("button", { name: "Skip all" })).toBeDisabled();
+      await user.click(within(dialog).getByRole("button", { name: "Start turn 2" }));
+
+      expect(await screen.findByText("Turn 2 has started.")).toBeInTheDocument();
+      expect(requests.at(-1)?.body).toMatchObject({ sightings: [{ q: 1, allied: false }] });
+      expect((requests.at(-1)?.body as { sightings: unknown[] }).sightings).toHaveLength(1);
+    });
+  });
 });
 
 describe("contact and concentration in the Umpire's turn", () => {

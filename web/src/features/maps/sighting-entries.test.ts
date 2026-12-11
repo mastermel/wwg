@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { SightingDueResponse } from "@/api/generated/model";
-import { initialEntries, toRequests, withPastScreen } from "@/features/maps/sighting-entries";
+import {
+  entryKey,
+  initialEntries,
+  toRequests,
+  withPastScreen,
+} from "@/features/maps/sighting-entries";
 
 const due = (afloat: boolean): SightingDueResponse => ({
   observingArmyId: "a",
@@ -23,9 +28,20 @@ const screened: SightingDueResponse = {
   ],
 };
 
-describe("the sightings found", () => {
-  it("leaves allies' out for now (decision 0055)", () => {
-    expect(initialEntries([due(false), { ...due(false), allied: true }])).toHaveLength(1);
+describe("a sighting of allies (decision 0055)", () => {
+  const allied = { ...due(false), allied: true };
+
+  it("is prefilled with their exact strength", () => {
+    expect(initialEntries([due(false), allied]).map((e) => e.strength)).toEqual(["Rough", "Exact"]);
+  });
+
+  it("is sent as allied, with no screen to get past, even added by hand", () => {
+    const entries = initialEntries([allied]).map((e) => ({ ...e, byHand: true }));
+    expect(toRequests(entries).map((r) => [r.allied, r.pastScreen])).toEqual([[true, false]]);
+  });
+
+  it("is told apart from the enemy's in the same hex", () => {
+    expect(initialEntries([due(false), allied]).map(entryKey)).toEqual(["1,0", "1,0:allied"]);
   });
 });
 

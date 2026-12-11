@@ -98,6 +98,7 @@ export function sightingEntries(
           screenedUnits: [],
           pastScreen: false,
           byHand: false,
+          allied: false,
           include: true,
           showsHex: true,
           showsArmies: true,

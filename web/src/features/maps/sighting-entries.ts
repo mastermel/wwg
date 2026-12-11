@@ -5,6 +5,7 @@ import type {
   SightingRequest,
   SightingStrength,
 } from "@/api/generated/model";
+import { hexKey } from "@/features/maps/hex-grid";
 import { suggestedSize } from "@/features/maps/sightings";
 
 /** One sighting in the start-turn list, as the Umpire is shaping it. */
@@ -22,6 +23,8 @@ export interface SightingEntry {
   pastScreen: boolean;
   /** Added by the Umpire rather than found. */
   byHand: boolean;
+  /** Of the army's allies rather than the enemy (decision 0055). */
+  allied: boolean;
   include: boolean;
   showsHex: boolean;
   showsArmies: boolean;
@@ -31,6 +34,10 @@ export interface SightingEntry {
   strength: SightingStrength;
   size: ForceSize;
 }
+
+/** Which sighting of an army's it is: a hex can give one of the enemy and one of allies. */
+export const entryKey = (entry: { q: number; r: number; allied: boolean }) =>
+  `${hexKey(entry)}${entry.allied ? ":allied" : ""}`;
 
 const pointsOf = (units: readonly { points: number }[]) =>
   units.reduce((sum, u) => sum + u.points, 0);
@@ -51,30 +58,29 @@ export const withPastScreen = (entry: SightingEntry, pastScreen: boolean): Sight
 };
 
 /**
- * Each sighting of the enemy the app found, prefilled: everything shown, with a rough size
- * (decision 0020). Allies' (decision 0055) aren't offered yet.
+ * Each sighting the app found, prefilled: everything shown, with a rough size (decision 0020); of
+ * allies, their exact strength, as friends can count each other (decision 0055).
  */
 export const initialEntries = (due: readonly SightingDueResponse[]): SightingEntry[] =>
-  due
-    .filter((d) => !d.allied)
-    .map((d) => ({
-      observingArmyId: d.observingArmyId,
-      q: d.q,
-      r: d.r,
-      whereabouts: d.whereabouts,
-      screened: d.screened,
-      units: d.units,
-      screenedUnits: d.screenedUnits,
-      pastScreen: false,
-      byHand: false,
-      include: true,
-      showsHex: true,
-      showsArmies: true,
-      showsTypes: true,
-      showsAfloat: d.units.some((u) => u.afloat),
-      strength: "Rough",
-      size: suggestedSize(pointsOf(d.units)),
-    }));
+  due.map((d) => ({
+    observingArmyId: d.observingArmyId,
+    q: d.q,
+    r: d.r,
+    whereabouts: d.whereabouts,
+    screened: d.screened,
+    units: d.units,
+    screenedUnits: d.screenedUnits,
+    pastScreen: false,
+    byHand: false,
+    allied: d.allied,
+    include: true,
+    showsHex: true,
+    showsArmies: true,
+    showsTypes: true,
+    showsAfloat: d.units.some((u) => u.afloat),
+    strength: d.allied ? "Exact" : "Rough",
+    size: suggestedSize(pointsOf(d.units)),
+  }));
 
 /** The sightings to send: those included, as shaped. */
 export const toRequests = (entries: readonly SightingEntry[]): SightingRequest[] =>
@@ -91,5 +97,7 @@ export const toRequests = (entries: readonly SightingEntry[]): SightingRequest[]
       strength: e.strength,
       size: e.strength === "Rough" ? e.size : null,
       // One added by hand lists every unit in the hex, so it tells of them all, screen or not.
-      pastScreen: e.byHand || (e.pastScreen && e.screenedUnits.length > 0),
+      // Allies don't screen from friends, so theirs has no screen to get past.
+      pastScreen: !e.allied && (e.byHand || (e.pastScreen && e.screenedUnits.length > 0)),
+      allied: e.allied,
     }));
