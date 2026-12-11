@@ -27,9 +27,9 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.7",
-    "@mantine/core": "^9.6.3",
-    "@mantine/hooks": "^9.6.3",
-    "@mantine/notifications": "^9.8.1",
+    "@mantine/core": "^9.8.2",
+    "@mantine/hooks": "^9.8.2",
+    "@mantine/notifications": "^9.8.2",
     "@mapbox/vector-tile": "^3.0.0",
     "@tabler/icons-react": "^3.52.0",
     "@tanstack/query-async-storage-persister": "^5.108.0",
