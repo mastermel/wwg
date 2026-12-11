@@ -896,6 +896,47 @@ describe("a commander's turn", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows what was seen of allies apart, and marks the turn (decision 0055)", async () => {
+    serveCommander(draft());
+    const seen = (id: string, allied: boolean) => ({
+      id,
+      observingArmyId: armyId,
+      turn: 1,
+      q: null,
+      r: null,
+      latitude: null,
+      longitude: null,
+      whereabouts: "1 hex south-east of Imperial Guard",
+      armyIds: null,
+      unitTypes: ["LineInfantry"],
+      strength: "Exact",
+      size: null,
+      points: 40,
+      byUmpire: false,
+      sharedByArmyId: null,
+      allied,
+    });
+    server.use(
+      http.get(`*/api/campaigns/${campaignId}/sightings`, () =>
+        HttpResponse.json([
+          seen("0192f5c1-0000-7000-8000-00000000e101", false),
+          seen("0192f5c1-0000-7000-8000-00000000e102", true),
+        ]),
+      ),
+    );
+    await openMap();
+
+    expect(await screen.findByRole("list", { name: "Sightings" })).toHaveTextContent(
+      "Enemy troops: 1 line infantry, 40 points.",
+    );
+    expect(screen.getByRole("list", { name: "Allied sightings" })).toHaveTextContent(
+      "1 hex south-east of Imperial Guard: Allied troops: 1 line infantry, 40 points.",
+    );
+    expect(
+      screen.getByRole("button", { name: /^Turn 1 \(open\):.*, enemy and allies sighted$/ }),
+    ).toBeInTheDocument();
+  });
+
   it("centres the map on a unit chosen from the turn panel, zoomed in, and opens its drawer", async () => {
     serveCommander(draft());
     eased.length = 0;

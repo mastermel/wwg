@@ -19,8 +19,11 @@ interface TurnListProps {
   onView: (turn: number) => void;
   /** The Umpire (every army's progress), or a commander (their own army's status). */
   manager: boolean;
-  /** The turns with enemy sightings the viewer may see (step 49b), marked with an eye. */
-  sighted?: ReadonlySet<number>;
+  /**
+   * The turns with sightings the viewer may see (step 49b), marked with an eye, each with what was
+   * sighted ("enemy sighted", or allies' too: decision 0055).
+   */
+  sighted?: ReadonlyMap<number, string>;
   /** The armies' names by id: a commander of several sees each one's status by name (0036). */
   armyNames?: ReadonlyMap<string, string>;
 }
@@ -76,7 +79,7 @@ export function TurnList({ turns, viewing, onView, manager, sighted, armyNames }
                   else buttons.current.delete(turn.number);
                 }}
                 className={classes.row}
-                aria-label={`Turn ${String(turn.number)}${open ? " (open)" : ""}: ${detail}${sighted?.has(turn.number) ? ", enemy sighted" : ""}`}
+                aria-label={`Turn ${String(turn.number)}${open ? " (open)" : ""}: ${detail}${sighted?.has(turn.number) ? `, ${sighted.get(turn.number) ?? ""}` : ""}`}
                 aria-pressed={turn.number === viewing}
                 onClick={() => {
                   onView(turn.number);

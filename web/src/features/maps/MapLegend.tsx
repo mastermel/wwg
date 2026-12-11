@@ -1,8 +1,9 @@
 import { Accordion, Group, SimpleGrid, Stack, Text, useComputedColorScheme } from "@mantine/core";
-import { IconBuildingWarehouse, IconFlagFilled } from "@tabler/icons-react";
+import { IconBuildingWarehouse, IconEye, IconFlagFilled } from "@tabler/icons-react";
 import { createContext, useContext, type ReactNode } from "react";
 import depotClasses from "@/features/maps/DepotMarkers.module.css";
 import flagClasses from "@/features/maps/HoldingFlags.module.css";
+import sightingClasses from "@/features/maps/SightingMarkers.module.css";
 import { mapPalettes } from "@/features/maps/map-style";
 import { UnitLegend } from "@/features/units/UnitLegend";
 
@@ -186,6 +187,26 @@ export function MapLegend({
             </span>
           }
           label="Intermediate depot"
+        />
+        <Item
+          sample={
+            <span className={sightingClasses.sighting} style={{ borderColor: "#5c6370" }}>
+              <IconEye size={16} aria-hidden />
+            </span>
+          }
+          label="Sighting (its army's colour)"
+        />
+        <Item
+          sample={
+            <span
+              className={sightingClasses.sighting}
+              data-allied
+              style={{ borderColor: "#5c6370" }}
+            >
+              <IconEye size={16} aria-hidden />
+            </span>
+          }
+          label="Sighting of allies"
         />
         <Item
           sample={

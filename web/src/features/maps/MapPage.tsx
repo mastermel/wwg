@@ -157,7 +157,7 @@ import { ScoreboardPanel } from "@/features/maps/ScoreboardPanel";
 import { IntelligencePanel } from "@/features/maps/IntelligencePanel";
 import { SightingMarkers } from "@/features/maps/SightingMarkers";
 import { SnapshotMarkers } from "@/features/maps/SnapshotMarkers";
-import { sightingsFor, sightingsIn } from "@/features/maps/sightings";
+import { sightedByTurn, sightingsFor, sightingsIn } from "@/features/maps/sightings";
 import { SightingsPanel } from "@/features/maps/SightingsPanel";
 import { HexWarningsLayer } from "@/features/maps/HexWarningsLayer";
 import {
@@ -454,10 +454,7 @@ function MapWorkspace({ campaignId, settings, bounds, manager, user }: MapWorksp
     () => (manager ? [] : sightingsFor(sightings.data ?? [], viewingTurn)),
     [manager, sightings.data, viewingTurn],
   );
-  const sightedTurns = useMemo(
-    () => new Set((sightings.data ?? []).map((s) => s.turn)),
-    [sightings.data],
-  );
+  const sightedTurns = useMemo(() => sightedByTurn(sightings.data ?? []), [sightings.data]);
   // Intelligence between allies (step 49d): the viewer's reports, and the Umpire's couriers.
   const running = turns.data?.stage === "Running";
   const reports = useListReports(campaignId, {

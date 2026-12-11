@@ -12,6 +12,11 @@
   color: #1f2a30;
 }
 
+/* Allies' (decision 0055): a rounded square, so it doesn't rest on the colour alone. */
+.sighting[data-allied="true"] {
+  border-radius: 6px;
+}
+
 /* From a turn before the one shown, as past positions are. */
 .sighting[data-faded="true"] {
   opacity: 0.4;

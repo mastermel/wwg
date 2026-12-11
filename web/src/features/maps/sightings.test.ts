@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { ArmySummary, SightingResponse } from "@/api/generated/model";
 import {
+  areAllies,
   describeSighting,
   describeTypes,
+  sightedByTurn,
   sightingsFor,
   sightingsIn,
   suggestedSize,
@@ -61,6 +63,12 @@ describe("describeSighting", () => {
     ).toBe("2 hexes north of Imperial Guard: Enemy troops.");
   });
 
+  it("calls allies' troops allied, when their army isn't told (decision 0055)", () => {
+    expect(describeSighting(sighting({ armyIds: null, allied: true }), [])).toMatch(
+      /: Allied troops: /,
+    );
+  });
+
   it("says where a sighting came from: an ally's report, or the Umpire", () => {
     expect(
       describeSighting(sighting({ strength: "Exact", points: 60, sharedByArmyId: "p" }), [
@@ -110,5 +118,58 @@ describe("suggestedSize and describeTypes", () => {
   it("offer a size by the points, and count the types", () => {
     expect([20, 100, 300].map(suggestedSize)).toEqual(["Small", "Medium", "Large"]);
     expect(describeTypes(["Scouts"])).toBe("1 scouts");
+  });
+});
+
+describe("areAllies (decision 0055)", () => {
+  const commander = (memberId: string) => ({
+    memberId,
+    userId: memberId,
+    firstName: "A",
+    lastName: "Commander",
+  });
+  const army = (id: string, side: string, by: string | null): ArmySummary => ({
+    ...prussians,
+    id,
+    side: { id: side, name: side },
+    commander: by ? commander(by) : null,
+  });
+  const armies = [
+    army("a", "s1", "m1"),
+    army("b", "s1", "m2"),
+    army("c", "s1", "m1"),
+    army("d", "s2", "m3"),
+    army("e", "s1", null),
+  ];
+
+  it("are the armies of its side, but itself and its commander's others", () => {
+    expect(["a", "b", "c", "d", "e"].filter((id) => areAllies(armies, "a", id))).toEqual([
+      "b",
+      "e",
+    ]);
+  });
+
+  it("for an army with no commander, every other army of its side", () => {
+    expect(["a", "b", "c", "d"].filter((id) => areAllies(armies, "e", id))).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+  });
+});
+
+describe("sightedByTurn", () => {
+  it("says what each turn's sightings were of (decision 0055)", () => {
+    const marks = sightedByTurn([
+      sighting({ turn: 1 }),
+      sighting({ turn: 2, allied: true }),
+      sighting({ turn: 3 }),
+      sighting({ turn: 3, allied: true }),
+    ]);
+    expect([...marks]).toEqual([
+      [1, "enemy sighted"],
+      [2, "allies sighted"],
+      [3, "enemy and allies sighted"],
+    ]);
   });
 });

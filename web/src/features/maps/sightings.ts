@@ -16,6 +16,17 @@ export const forceSizeLabels: Record<ForceSize, string> = {
   Large: "a large force",
 };
 
+/**
+ * Whether an army sights another as an ally (decision 0055), as the API's `Allies.AreAllies`: of
+ * its side, but not itself, nor one of its commander's other armies, which the commander sees.
+ */
+export function areAllies(armies: readonly ArmySummary[], armyId: string, otherId: string) {
+  const one = armies.find((a) => a.id === armyId);
+  const two = armies.find((a) => a.id === otherId);
+  if (!one || !two || one.id === two.id || one.side.id !== two.side.id) return false;
+  return !one.commander || one.commander.memberId !== two.commander?.memberId;
+}
+
 /** The size the Umpire is offered first, by the force's points. */
 export const suggestedSize = (points: number): ForceSize =>
   points < 50 ? "Small" : points < 150 ? "Medium" : "Large";
@@ -25,6 +36,24 @@ export function sightingsFor(sightings: readonly SightingResponse[], turn: numbe
   return sightings
     .filter((s) => s.turn <= turn && s.turn >= turn - fadingTurns)
     .map((s) => ({ sighting: s, faded: s.turn !== turn }));
+}
+
+/**
+ * The turns with sightings, each with what was sighted: "enemy sighted", "allies sighted" or
+ * "enemy and allies sighted" (decision 0055).
+ */
+export function sightedByTurn(sightings: readonly SightingResponse[]) {
+  const kinds = new Map<number, { enemy: boolean; allies: boolean }>();
+  for (const s of sightings) {
+    const kind = kinds.get(s.turn) ?? { enemy: false, allies: false };
+    kinds.set(s.turn, s.allied ? { ...kind, allies: true } : { ...kind, enemy: true });
+  }
+  return new Map(
+    [...kinds].map(([turn, { enemy, allies }]) => [
+      turn,
+      `${enemy && allies ? "enemy and allies" : enemy ? "enemy" : "allies"} sighted`,
+    ]),
+  );
 }
 
 /** "2 line infantry and 1 light cavalry". */
@@ -73,7 +102,9 @@ export function sightingsIn(
 export function sightedForce(sighting: SightingResponse, armies: readonly ArmySummary[]) {
   const whose = sighting.armyIds
     ? sighting.armyIds.map((id) => armies.find((a) => a.id === id)?.name ?? "an army").join(" and ")
-    : "Enemy troops";
+    : sighting.allied
+      ? "Allied troops"
+      : "Enemy troops";
   const what = sighting.unitTypes ? `: ${describeTypes(sighting.unitTypes)}` : "";
   const strength =
     sighting.strength === "Exact" && sighting.points !== null
