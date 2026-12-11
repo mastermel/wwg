@@ -146,6 +146,7 @@ describe("the Umpire's intelligence", () => {
             showsAfloat: false,
             strength: "Rough",
             size: "Small",
+            allied: false,
           },
         ],
       },
@@ -165,6 +166,65 @@ describe("the Umpire's intelligence", () => {
       "Old Guard (Line Infantry, 30 points); Young Guard (Line Infantry, 25 points)",
     );
     expect(dialog.getByRole("group", { name: "Hex (2, 2)" })).toBeInTheDocument();
+  });
+
+  it("sends an ally as a sighting instead, with its exact strength (decision 0055)", async () => {
+    const { sent } = serve();
+    const user = userEvent.setup();
+    await renderApp(`/campaigns/${campaignId}/armies/${firstCorps.id}`);
+
+    await user.click(await screen.findByRole("button", { name: "Send intelligence" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Send intelligence" }));
+    await user.click(await dialog.findByText("Sightings"));
+    await user.click(await dialog.findByRole("checkbox", { name: "Highlanders, Hex (1, 0)" }));
+    expect(dialog.getByRole("group", { name: "Allies in Hex (1, 0)" })).toHaveTextContent(
+      "Highlanders (Line Infantry, 20 points)",
+    );
+    await user.click(dialog.getByRole("button", { name: "Send intelligence" }));
+
+    expect(await screen.findByText("Sent intelligence to First Corps.")).toBeInTheDocument();
+    expect(sent).toEqual([
+      {
+        note: null,
+        positions: [],
+        sightings: [
+          {
+            unitIds: [units[1]?.id],
+            showsHex: true,
+            showsArmies: true,
+            showsTypes: true,
+            showsAfloat: false,
+            strength: "Exact",
+            size: null,
+            allied: true,
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("offers as sightings only allies, not the commander's other armies", async () => {
+    serve();
+    const bob = { memberId: "m1", userId: "u1", firstName: "Bob", lastName: "Brown" };
+    server.use(
+      http.get(`*/api/campaigns/${campaignId}/armies`, () =>
+        HttpResponse.json([
+          { ...firstCorps, commander: bob },
+          { ...reserve, commander: bob },
+          nord,
+        ]),
+      ),
+    );
+    const user = userEvent.setup();
+    await renderApp(`/campaigns/${campaignId}/armies/${firstCorps.id}`);
+
+    await user.click(await screen.findByRole("button", { name: "Send intelligence" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Send intelligence" }));
+    expect(await dialog.findByRole("group", { name: "Reserve" })).toBeInTheDocument();
+    await user.click(dialog.getByText("Sightings"));
+
+    expect(dialog.queryByRole("group", { name: "Reserve" })).not.toBeInTheDocument();
+    expect(dialog.getByText("It has no allies on the map.")).toBeInTheDocument();
   });
 
   it("isn't offered while the campaign is being set up", async () => {

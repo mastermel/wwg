@@ -3403,11 +3403,13 @@ build on positions.
       `UmpireSightingRequest` and `SightingResponse`, a request's hex checked against the side it
       names; one sighting per observer, hex and `allied`; the Umpire's reports accept allied
       sightings; turn news and the turn-started email list them apart ("Allied sightings", "Allied
-      troops" where the armies aren't shown). Until 81b, the start-turn dialog leaves allies' out
-      (`initialEntries`).
-    - **81b. In the app:** `SightingsFields`' **Allies in sight** group (prefilled with exact
-      strength, **Skip all**, **Add a sighting** offering allied hexes); **Allied troops** in
-      `sightings.ts`, a friendly style in `SightingMarkers` and its legend, `SightingsPanel` listing
-      enemy and allied apart; `SendIntelligenceModal` sending the allies' chosen units as positions or as sightings.
+      troops" where the armies aren't shown).
+    - ✅ **81b. In the app:** `SightingsFields`' **Allies in sight** group (prefilled with exact
+      strength, **Skip all**, **Add a sighting** offering allied hexes; `entryKey` tells a hex's
+      enemy and allied sightings apart); **Allied troops** and `areAllies` (the API's rule) in
+      `sightings.ts`, a rounded square in `SightingMarkers` and both markers in the legend,
+      `SightingsPanel` listing enemy and allied apart, the turn list saying what was sighted
+      (`sightedByTurn`); `SendIntelligenceModal` sending the allies' chosen units as positions or,
+      switched over, as sightings (only allies, not the commander's other armies).
     - **81c. End to end:** the Umpire starts a turn with an allied sighting, and its observer sees
       it as allied troops.

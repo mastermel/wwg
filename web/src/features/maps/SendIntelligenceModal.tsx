@@ -5,6 +5,7 @@ import {
   Group,
   Loader,
   Modal,
+  SegmentedControl,
   Select,
   Stack,
   Text,
@@ -22,8 +23,8 @@ import { getListSightingsQueryKey } from "@/api/generated/endpoints/sightings/si
 import { useListPositions } from "@/api/generated/endpoints/turns/turns";
 import type { ArmySummary } from "@/api/generated/model";
 import { ArmyBadge } from "@/features/armies/identity/ArmyBadge";
-import { hexKey, hexName } from "@/features/maps/hex-grid";
-import type { SightingEntry } from "@/features/maps/sighting-entries";
+import { hexName } from "@/features/maps/hex-grid";
+import { entryKey, type SightingEntry } from "@/features/maps/sighting-entries";
 import { SightingsFields } from "@/features/maps/SightingsFields";
 import {
   intelArmies,
@@ -49,8 +50,8 @@ interface SendIntelligenceModalProps {
 
 /**
  * The Umpire's intelligence for an army (step 70b, decision 0035), arriving at once with no
- * courier: where units of its side are, sightings of the other side's to shape, and a note. Mount
- * it only while open.
+ * courier: where units of its side are, or sightings of its allies' (decision 0055), sightings of
+ * the other side's to shape, and a note. Mount it only while open.
  */
 export function SendIntelligenceModal({
   campaignId,
@@ -74,15 +75,22 @@ export function SendIntelligenceModal({
   const recipient = armies.find((a) => a.id === toId);
   const [told, setTold] = useState<ReadonlySet<string>>(new Set());
   const [shapes, setShapes] = useState<ReadonlyMap<string, SightingEntry>>(new Map());
+  const [alliesAs, setAlliesAs] = useState<"positions" | "sightings">("positions");
+  const alliesSighted = alliesAs === "sightings";
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const allies = recipient ? intelArmies(onMap, armies, recipient, true) : [];
+  const allies = recipient ? intelArmies(onMap, armies, recipient, true, alliesSighted) : [];
   const enemies = recipient ? intelArmies(onMap, armies, recipient, false) : [];
   const chosen = (list: readonly IntelArmy[]) =>
     list.flatMap((a) => a.units).filter((u) => told.has(u.unit.id));
-  const entries = recipient ? sightingEntries(chosen(enemies), recipient.id, shapes) : [];
-  const positionIds = chosen(allies).map((u) => u.unit.id);
+  const entries = recipient
+    ? [
+        ...sightingEntries(chosen(enemies), recipient.id, shapes),
+        ...(alliesSighted ? sightingEntries(chosen(allies), recipient.id, shapes, true) : []),
+      ]
+    : [];
+  const positionIds = alliesSighted ? [] : chosen(allies).map((u) => u.unit.id);
   const sightings = umpireSightings(entries);
   const empty = positionIds.length === 0 && sightings.length === 0 && note.trim() === "";
 
@@ -189,12 +197,32 @@ export function SendIntelligenceModal({
               <>
                 <Stack gap="xs">
                   <Text size="sm" fw={600}>
-                    Positions
+                    Their side
                   </Text>
+                  <SegmentedControl
+                    size="xs"
+                    aria-label="Tell of their side as"
+                    data={[
+                      { value: "positions", label: "Positions" },
+                      { value: "sightings", label: "Sightings" },
+                    ]}
+                    value={alliesAs}
+                    onChange={(value) => {
+                      setAlliesAs(value === "sightings" ? "sightings" : "positions");
+                    }}
+                    style={{ alignSelf: "flex-start" }}
+                  />
                   <Text size="xs" c="dimmed">
-                    Their side&apos;s units it learns exactly: hex and points.
+                    {alliesSighted
+                      ? "Allies' units it hears of, as sightings: shape each below."
+                      : "Their side's units it learns exactly: hex and points."}
                   </Text>
-                  {unitGroups(allies, "Their side has no other army on the map.")}
+                  {unitGroups(
+                    allies,
+                    alliesSighted
+                      ? "It has no allies on the map."
+                      : "Their side has no other army on the map.",
+                  )}
                 </Stack>
                 <Stack gap="xs">
                   <Text size="sm" fw={600}>
@@ -209,13 +237,14 @@ export function SendIntelligenceModal({
                   <SightingsFields
                     entries={entries}
                     onChange={(changed) => {
-                      setShapes(new Map(changed.map((e) => [hexKey(e), e])));
+                      setShapes(new Map(changed.map((e) => [entryKey(e), e])));
                     }}
                     armies={armies}
                     places={[]}
                     canAdd={false}
                     intro="What it learns of each hex of the units chosen: only those units, not the rest of the hex."
-                    labelOf={(entry) => hexName(entry)}
+                    alliedIntro="What it learns of each hex of the allies chosen."
+                    labelOf={(entry) => `${entry.allied ? "Allies in " : ""}${hexName(entry)}`}
                   />
                 )}
               </>
