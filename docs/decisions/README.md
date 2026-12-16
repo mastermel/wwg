@@ -96,3 +96,4 @@ A reversal gets a new entry.
 | [0053](0053-time-of-day-march-a-hex.md) | The time of day's march is a hex a turn, on every ground | 2026-11-25 |
 | [0054](0054-private-map-markers.md) | Everyone can keep their own markers on the map | 2026-11-25 |
 | [0055](0055-allies-sight-each-other.md) | Allies sight each other, as the Umpire shapes it | 2026-12-10 |
+| [0056](0056-how-long-to-get-there.md) | Moving a unit, a hex out of reach tells how long it would take | 2026-12-15 |

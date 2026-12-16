@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay, turnWhen } from "@/features/campaigns/calendar";
+import { formatDay, partAfter, turnWhen } from "@/features/campaigns/calendar";
 
 describe("turnWhen", () => {
   it("says a turn's day and time of day, as the rule book writes them", () => {
@@ -10,5 +10,15 @@ describe("turnWhen", () => {
 
   it("keeps the day it's given, whatever the time zone", () => {
     expect(formatDay("1815-01-01")).toBe("1 January 1815");
+  });
+});
+
+describe("partAfter", () => {
+  it("cycles Morning, Afternoon, Night", () => {
+    expect(partAfter("Morning", 0)).toBe("Morning");
+    expect(partAfter("Morning", 1)).toBe("Afternoon");
+    expect(partAfter("Afternoon", 1)).toBe("Night");
+    expect(partAfter("Night", 1)).toBe("Morning");
+    expect(partAfter("Afternoon", 7)).toBe("Night");
   });
 });

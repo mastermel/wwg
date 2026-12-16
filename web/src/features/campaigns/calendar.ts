@@ -8,6 +8,13 @@ export const turnPartLabels: Record<TurnPart, string> = {
   Night: "Night",
 };
 
+const cycle: readonly TurnPart[] = ["Morning", "Afternoon", "Night"];
+
+/** The time of day `turns` turns after `part` (every turn is played: Morning, Afternoon, Night). */
+export function partAfter(part: TurnPart, turns: number): TurnPart {
+  return cycle[(cycle.indexOf(part) + turns) % cycle.length] ?? part;
+}
+
 /** The hours each time of day covers (the rules, §D.1). */
 export const turnPartHours: Record<TurnPart, string> = {
   Morning: "06:00–14:00",

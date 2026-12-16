@@ -1463,7 +1463,9 @@ visibility); the data is in §5.1. Built in Phase 8 (§7).
 - **Move:** the rest of the interface steps aside; the hexes the unit can reach
   this turn are shaded (by the movement table, from its current hex); tapping one
   picks it as the destination, and the cheapest path there is drawn hex by hex,
-  with what it costs; **Confirm** or **Cancel**. Each order saves straight away,
+  with what it costs; **Confirm** or **Cancel**. Tapping a hex out of reach outlines it and says
+  how many turns getting there would take, moving every turn: exactly up to 4, a widening range
+  beyond (decision 0056); it orders nothing. Each order saves straight away,
   so a draft survives closing the tab. **Move all** (step 66, decision 0031), from a hex's
   list of units, does the same for one army's units there without orders, at the slowest one's
   pace, along one path; each unit's order is its own afterwards. **Hold all** beside it holds them
@@ -3414,3 +3416,12 @@ build on positions.
     - ✅ **81c. End to end:** `sightings.spec.ts`: two allied armies side by side, each due a
       sighting of the other; the Umpire adds one by hand of a hex out of sight, starts the turn,
       and each commander sees theirs as allied, with the turn marked "allies sighted".
+82. **How long to get there** (decision 0056), in parts:
+    - **82a. The estimate:** `travel-time.ts`: `travelTime`, the fewest turns from a hex to another
+      moving every turn (Dijkstra by when each hex is reached, each step by its turn's rates, the
+      time of day from `partAfter`; a hex that takes more than a turn gone part of the way into;
+      units together at the slowest one's pace; 30 turns at most), `travelRange` (exact up to 4
+      turns, then to a quarter as many again, rounded down) and `describeTravel`.
+    - **82b. In the app:** while moving, tapping a hex out of reach outlines it and says in the move
+      prompt how long getting there would take, in place of the notification; the Umpire's prompt
+      says it of a target past the turn. Nothing is ordered or drawn along the way.
