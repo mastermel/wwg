@@ -79,7 +79,7 @@ test("allies sight each other, as the Umpire shapes it, and one is added by hand
   await dialog.getByRole("combobox", { name: "Army told" }).click();
   await dialog.getByRole("option", { name: "Grouchy's Wing" }).click();
   await dialog.getByRole("combobox", { name: "What it's told of" }).click();
-  await dialog.getByRole("option", { name: "Allies in Hex (−1, 1): Reserve Artillery" }).click();
+  await dialog.getByRole("option", { name: "Hex (−1, 1): Reserve Artillery" }).click();
   await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await expect(
     dialog.getByRole("group", { name: "Grouchy's Wing sees allies in Hex (−1, 1)" }),

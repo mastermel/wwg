@@ -3426,7 +3426,7 @@ build on positions.
     - ✅ **82b. In the app:** while moving, tapping a hex out of reach outlines it and says in the move
       prompt how long getting there would take, in place of the notification; the Umpire's prompt
       says it of a target past the turn. Nothing is ordered or drawn along the way.
-83. **Sightings in passing** (decision 0057), in parts:
+83. ✅ **Sightings in passing** (decision 0057), in parts:
     - ✅ **83a. The API:** `Sight.Passing` replays the open turn's moves (each unit along its route at
       an even pace, into each hex halfway through its step) and yields, per observing army, the
       units of the other side or its allies seen while they or the observer moved but not where
@@ -3437,4 +3437,4 @@ build on positions.
       `sightedForce` saying "seen passing".
     - ✅ **83c. Scouts:** a sighting of only scouts reads "An enemy scout, passing through, not a
       fighting force", without strength (`TurnNews`, `sightedForce`); the prompt starts it hidden.
-    - **83d. Adding by hand:** **Add a sighting**'s hexes grouped by their armies, searchable.
+    - ✅ **83d. Adding by hand:** **Add a sighting**'s hexes grouped by their armies, searchable.

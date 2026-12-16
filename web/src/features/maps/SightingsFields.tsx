@@ -104,13 +104,27 @@ export function SightingsFields({
       const found = hexes.get(key) ?? { ...place.hex, allied, units: [] };
       hexes.set(key, { ...found, units: [...found.units, place] });
     }
-    return [...hexes.entries()]
-      .sort(([, a], [, b]) => Number(a.allied) - Number(b.allied))
-      .map(([value, hex]) => ({
-        value,
-        label: `${hex.allied ? "Allies in " : ""}${hexName(hex)}: ${hex.units.map((u) => u.unit.name).join(", ")}`,
-        hex,
-      }));
+    return [...hexes.entries()].map(([value, hex]) => ({
+      value,
+      label: `${hexName(hex)}: ${hex.units.map((u) => u.unit.name).join(", ")}`,
+      // Whose units they are, for finding them on a busy map (decision 0057).
+      group: `${hex.allied ? "Allies: " : ""}${[...new Set(hex.units.map((u) => u.army.name))].join(" and ")}`,
+      hex,
+    }));
+  };
+  // The hexes under their armies' names, the enemy's first, then allies'.
+  const addableGroups = (armyId: string) => {
+    const groups = new Map<
+      string,
+      { allied: boolean; items: { value: string; label: string }[] }
+    >();
+    for (const { value, label, group, hex } of addable(armyId)) {
+      const found = groups.get(group) ?? { allied: hex.allied, items: [] };
+      groups.set(group, { ...found, items: [...found.items, { value, label }] });
+    }
+    return [...groups]
+      .sort(([a, x], [b, y]) => Number(x.allied) - Number(y.allied) || a.localeCompare(b))
+      .map(([group, { items }]) => ({ group, items }));
   };
   const add = () => {
     if (!adding?.armyId || !adding.hex) return;
@@ -150,6 +164,10 @@ export function SightingsFields({
     ]);
     setAdding(null);
   };
+  const armySides = [...new Set(armies.map((a) => a.side.name))].map((side) => ({
+    group: side,
+    items: armies.filter((a) => a.side.name === side).map((a) => ({ value: a.id, label: a.name })),
+  }));
   const indexed = entries.map((entry, index) => ({ entry, index }));
   const enemy = indexed.filter(({ entry }) => !entry.allied);
   const allied = indexed.filter(({ entry }) => entry.allied);
@@ -329,7 +347,7 @@ export function SightingsFields({
           <Select
             size="xs"
             label="Army told"
-            data={armies.map((a) => ({ value: a.id, label: a.name }))}
+            data={armySides}
             value={adding.armyId}
             onChange={(value) => {
               setAdding({ armyId: value, hex: null });
@@ -340,7 +358,9 @@ export function SightingsFields({
             <Select
               size="xs"
               label="What it's told of"
-              data={addable(adding.armyId)}
+              data={addableGroups(adding.armyId)}
+              searchable
+              nothingFoundMessage="No such units"
               value={adding.hex}
               onChange={(value) => {
                 setAdding({ ...adding, hex: value });

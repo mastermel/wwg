@@ -191,8 +191,10 @@ The pre-commit hook runs `eslint --fix` and Prettier on staged files.
   sightings shaped in `SightingsFields`), opened by `SendIntelligenceButton`. Allies sight each
   other too (step 81, decision 0055): `areAllies` (`sightings.ts`, the API's rule), a sighting's
   `allied`, listed apart in `SightingsFields` and `SightingsPanel`; `entryKey` tells a hex's enemy
-  and allied sightings apart. How fast couriers ride (decision 0048) is `CourierSection` on the
-  edit page.
+  and allied sightings apart. Units seen in passing (step 83, decision 0057) are a sighting's
+  `passing` (in `entryKey` too); a sighting of scouts alone is worded apart (`sightedForce`) and
+  starts hidden (`suggestedStrength`); **Add a sighting** groups its hexes by army. How fast
+  couriers ride (decision 0048) is `CourierSection` on the edit page.
 - Towns and victory points (step 50, decision 0021): a settlement's value is `victory.ts`
   (`settlementValue`, by the campaign's mode, mirroring the API's `HexSettlement.ValueIn`; the
   mode is `VictorySection` on the edit page); the scoreboard is the API's,

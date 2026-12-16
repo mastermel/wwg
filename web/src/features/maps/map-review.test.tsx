@@ -728,6 +728,61 @@ describe("sightings when starting the next turn", () => {
     expect(requests.at(-1)?.body).toMatchObject({ sightings: [{ q: 1, passing: true }] });
   });
 
+  it("offers hexes to add a sighting by hand under their armies' names (decision 0057)", async () => {
+    serveUmpire(approved, armyTurn(prussians, { status: "Completed" }), []);
+    const rhin: ArmySummary = {
+      ...prussians,
+      id: "0192f5c1-0000-7000-8000-00000000a003",
+      name: "Armée du Rhin",
+      side: { id: "0192f5c1-0000-7000-8000-00000000f002", name: "France" },
+    };
+    const unit = (id: string, armyId: string, name: string) => ({
+      id,
+      armyId,
+      name,
+      type: "LineInfantry",
+      fightingFactor: 5,
+      points: 20,
+    });
+    server.use(
+      http.get(`*/api/campaigns/${campaignId}/armies`, () =>
+        HttpResponse.json([nord, prussians, rhin]),
+      ),
+      http.get(`*/api/campaigns/${campaignId}/units`, () =>
+        HttpResponse.json([
+          unit(guardId, nord.id, "Imperial Guard"),
+          unit("0192f5c1-0000-7000-8000-00000000b011", prussians.id, "Pirch's Brigade"),
+          unit("0192f5c1-0000-7000-8000-00000000b012", rhin.id, "Lobau's Corps"),
+        ]),
+      ),
+      http.get(`*/api/campaigns/${campaignId}/positions`, () =>
+        HttpResponse.json([
+          at(guardId, nord.id, 0, 0),
+          at("0192f5c1-0000-7000-8000-00000000b011", prussians.id, -1, 0),
+          at("0192f5c1-0000-7000-8000-00000000b012", rhin.id, 3, 0),
+        ]),
+      ),
+    );
+    const user = userEvent.setup();
+    await openMap();
+
+    await user.click(await screen.findByRole("button", { name: "Start turn 2" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.click(dialog.getByRole("button", { name: "Add a sighting (spies, scouts)" }));
+    await user.click(dialog.getByRole("combobox", { name: "Army told" }));
+    await user.click(screen.getByRole("option", { name: "Armée du Nord" }));
+    await user.click(dialog.getByRole("combobox", { name: "What it's told of" }));
+
+    const hexes = screen.getByRole("listbox");
+    expect(within(hexes).getByText("Armée du Rhin")).toBeInTheDocument();
+    expect(within(hexes).getByText("Allies: Prussian I Corps")).toBeInTheDocument();
+    expect(
+      within(hexes)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Hex (3, 0): Lobau's Corps", "Hex (−1, 0): Pirch's Brigade"]);
+  });
+
   it("lists what a screen hides, and sends a sighting past it", async () => {
     const requests = serveUmpire(approved, armyTurn(prussians, { status: "Completed" }), []);
     const unit = (unitId: string, name: string, type: "LightCavalry" | "LineInfantry") => ({
