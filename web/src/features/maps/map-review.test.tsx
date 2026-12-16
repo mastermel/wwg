@@ -683,6 +683,51 @@ describe("sightings when starting the next turn", () => {
     });
   });
 
+  it("marks a sighting in passing, and sends it as one (decision 0057)", async () => {
+    const requests = serveUmpire(approved, armyTurn(prussians, { status: "Completed" }), []);
+    server.use(
+      http.get(`*/api/campaigns/${campaignId}/sightings/due`, () =>
+        HttpResponse.json([
+          {
+            observingArmyId: nord.id,
+            q: 1,
+            r: 0,
+            whereabouts: "Seen passing, 1 hex south-east of Imperial Guard",
+            screened: false,
+            units: [
+              {
+                unitId: "0192f5c1-0000-7000-8000-00000000b009",
+                armyId: prussians.id,
+                name: "1st Brigade",
+                type: "LineInfantry",
+                points: 20,
+                afloat: false,
+              },
+            ],
+            screenedUnits: [],
+            allied: false,
+            passing: true,
+          },
+        ]),
+      ),
+    );
+    const user = userEvent.setup();
+    await openMap();
+
+    await user.click(await screen.findByRole("button", { name: "Start turn 2" }));
+    const sighting = await within(await screen.findByRole("dialog")).findByRole("group", {
+      name: "Armée du Nord saw the enemy pass Hex (1, 0)",
+    });
+    expect(sighting).toHaveTextContent("In passing");
+    expect(sighting).toHaveTextContent("Seen passing, 1 hex south-east of Imperial Guard.");
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Start turn 2" }),
+    );
+
+    expect(await screen.findByText("Turn 2 has started.")).toBeInTheDocument();
+    expect(requests.at(-1)?.body).toMatchObject({ sightings: [{ q: 1, passing: true }] });
+  });
+
   it("lists what a screen hides, and sends a sighting past it", async () => {
     const requests = serveUmpire(approved, armyTurn(prussians, { status: "Completed" }), []);
     const unit = (unitId: string, name: string, type: "LightCavalry" | "LineInfantry") => ({

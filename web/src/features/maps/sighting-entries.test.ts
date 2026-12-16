@@ -46,6 +46,18 @@ describe("a sighting of allies (decision 0055)", () => {
   });
 });
 
+describe("a sighting in passing (decision 0057)", () => {
+  const passing = { ...due(false), passing: true };
+
+  it("is sent as in passing", () => {
+    expect(toRequests(initialEntries([passing])).map((r) => r.passing)).toEqual([true]);
+  });
+
+  it("is told apart from a sighting where the turn leaves units in the same hex", () => {
+    expect(initialEntries([due(false), passing]).map(entryKey)).toEqual(["1,0", "1,0:passing"]);
+  });
+});
+
 describe("a sighting of a screened hex (decision 0026)", () => {
   it("sees only the screen, sized by it", () => {
     expect(initialEntries([screened]).map((e) => e.size)).toEqual(["Small"]);

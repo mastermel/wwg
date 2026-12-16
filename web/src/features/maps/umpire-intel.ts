@@ -103,6 +103,7 @@ export function sightingEntries(
           screenedUnits: [],
           pastScreen: false,
           byHand: false,
+          passing: false,
           allied,
           include: true,
           showsHex: true,

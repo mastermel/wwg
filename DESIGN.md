@@ -3427,13 +3427,13 @@ build on positions.
       prompt how long getting there would take, in place of the notification; the Umpire's prompt
       says it of a target past the turn. Nothing is ordered or drawn along the way.
 83. **Sightings in passing** (decision 0057), in parts:
-    - **83a. The API:** `Sight.Passing` replays the open turn's moves (each unit along its route at
+    - ✅ **83a. The API:** `Sight.Passing` replays the open turn's moves (each unit along its route at
       an even pace, into each hex halfway through its step) and yields, per observing army, the
       units of the other side or its allies seen while they or the observer moved but not where
       the turn leaves them, one per hex where last seen (`passing` on `SightingDueResponse`,
       `SightingRequest` and `SightingResponse`; `Sighting.Passing`, a migration); a passing
       request must match one due. Turn news and the email say "seen passing".
-    - **83b. In the app:** `SightingsFields`' **In passing** badge, `entryKey` telling them apart,
+    - ✅ **83b. In the app:** `SightingsFields`' **In passing** badge, `entryKey` telling them apart,
       `sightedForce` saying "seen passing".
     - **83c. Scouts:** a sighting of only scouts reads "An enemy scout, passing through, not a
       fighting force", without strength (`TurnNews`, `sightedForce`); the prompt starts it hidden.

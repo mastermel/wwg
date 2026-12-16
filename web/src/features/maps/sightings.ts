@@ -98,7 +98,7 @@ export function sightingsIn(
     );
 }
 
-/** Whose, what, how strong, and how it came: a sighting without where. */
+/** Whose, what, how strong, whether in passing, and how it came: a sighting without where. */
 export function sightedForce(sighting: SightingResponse, armies: readonly ArmySummary[]) {
   const whose = sighting.armyIds
     ? sighting.armyIds.map((id) => armies.find((a) => a.id === id)?.name ?? "an army").join(" and ")
@@ -113,10 +113,11 @@ export function sightedForce(sighting: SightingResponse, armies: readonly ArmySu
         ? `, ${forceSizeLabels[sighting.size]}`
         : "";
   const afloat = sighting.afloat ? ", on boats" : "";
+  const passing = sighting.passing ? ", seen passing" : "";
   const source = sighting.sharedByArmyId
     ? ` (from ${armies.find((a) => a.id === sighting.sharedByArmyId)?.name ?? "an ally"}'s report)`
     : sighting.byUmpire
       ? " (reported)"
       : "";
-  return `${whose}${what}${strength}${afloat}${source}`;
+  return `${whose}${what}${strength}${afloat}${passing}${source}`;
 }

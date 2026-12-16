@@ -70,6 +70,12 @@ describe("describeSighting", () => {
     );
   });
 
+  it("says a force was seen passing (decision 0057)", () => {
+    expect(describeSighting(sighting({ passing: true }), [prussians])).toMatch(
+      /: Prussian I Corps: 2 line infantry and 1 light cavalry, a medium force, seen passing\.$/,
+    );
+  });
+
   it("says where a sighting came from: an ally's report, or the Umpire", () => {
     expect(
       describeSighting(sighting({ strength: "Exact", points: 60, sharedByArmyId: "p" }), [

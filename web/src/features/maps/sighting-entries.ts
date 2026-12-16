@@ -25,6 +25,8 @@ export interface SightingEntry {
   byHand: boolean;
   /** Of the army's allies rather than the enemy (decision 0055). */
   allied: boolean;
+  /** Seen during the turn, out of sight by its end: the hex is where last seen (decision 0057). */
+  passing: boolean;
   include: boolean;
   showsHex: boolean;
   showsArmies: boolean;
@@ -35,9 +37,12 @@ export interface SightingEntry {
   size: ForceSize;
 }
 
-/** Which sighting of an army's it is: a hex can give one of the enemy and one of allies. */
-export const entryKey = (entry: { q: number; r: number; allied: boolean }) =>
-  `${hexKey(entry)}${entry.allied ? ":allied" : ""}`;
+/**
+ * Which sighting of an army's it is: a hex can give one of the enemy and one of allies, each where
+ * the turn leaves them and in passing (decision 0057).
+ */
+export const entryKey = (entry: { q: number; r: number; allied: boolean; passing?: boolean }) =>
+  `${hexKey(entry)}${entry.allied ? ":allied" : ""}${entry.passing ? ":passing" : ""}`;
 
 const pointsOf = (units: readonly { points: number }[]) =>
   units.reduce((sum, u) => sum + u.points, 0);
@@ -73,6 +78,7 @@ export const initialEntries = (due: readonly SightingDueResponse[]): SightingEnt
     pastScreen: false,
     byHand: false,
     allied: d.allied,
+    passing: d.passing,
     include: true,
     showsHex: true,
     showsArmies: true,
@@ -100,4 +106,5 @@ export const toRequests = (entries: readonly SightingEntry[]): SightingRequest[]
       // Allies don't screen from friends, so theirs has no screen to get past.
       pastScreen: !e.allied && (e.byHand || (e.pastScreen && e.screenedUnits.length > 0)),
       allied: e.allied,
+      passing: e.passing,
     }));

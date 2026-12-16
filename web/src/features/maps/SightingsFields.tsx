@@ -81,7 +81,9 @@ export function SightingsFields({
   alliedIntro = "What each army sees of its allies: their screens hide nothing from friends.",
   empty = "No army has the other side in sight.",
   labelOf = (entry, armyName) =>
-    `${armyName} sees ${entry.allied ? "allies in " : ""}${hexName(entry)}`,
+    entry.passing
+      ? `${armyName} saw ${entry.allied ? "allies" : "the enemy"} pass ${hexName(entry)}`
+      : `${armyName} sees ${entry.allied ? "allies in " : ""}${hexName(entry)}`,
 }: SightingsFieldsProps) {
   const [adding, setAdding] = useState<{ armyId: string | null; hex: string | null } | null>(null);
   const change = (index: number, changes: Partial<SightingEntry>) => {
@@ -135,6 +137,7 @@ export function SightingsFields({
         pastScreen: false,
         byHand: true,
         allied,
+        passing: false,
         include: true,
         showsHex: true,
         showsArmies: true,
@@ -177,6 +180,11 @@ export function SightingsFields({
           {entry.screenedUnits.length > 0 && (
             <Badge color="orange" variant="light">
               Screened hex
+            </Badge>
+          )}
+          {entry.passing && (
+            <Badge color="blue" variant="light">
+              In passing
             </Badge>
           )}
           {entry.byHand && (
