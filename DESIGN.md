@@ -1891,6 +1891,7 @@ Sighting (what an army saw of an enemy hex, or from step 81 an allied one, for a
   ByUmpire     bool (added by the Umpire)
   SharedByArmyId  Guid? (the ally whose report brought it; not a foreign key; 49c)
   Allied       bool (of the army's allies rather than the enemy; 81a)
+  Passing      bool (seen during the turn, out of sight by its end; 83a)
 
 IntelReport (a report to an ally, by courier; 49c)
   FromArmyId / ToArmyId  → Army     SentTurn  int     ArrivedTurn  int?
@@ -2283,7 +2284,7 @@ one, as a campaign is made with both)
 | PUT / DELETE | `/api/depots/{id}` | Move, rename or change a depot (the same fields) / remove it (204) |
 | GET / PUT | `/api/campaigns/{id}/supply-settings` | `{ reach, exemptTypes, offTheLandNations }` (step 48b) |
 | GET | `/api/campaigns/{id}/supply` | Each unit's supply as the open turn began and by its orders as given, and each intermediate depot's, as the viewer may see (step 48c) |
-| GET | `/api/campaigns/{id}/sightings/due` | The sightings the open turn's orders give, per observing army, possible screens flagged, for the Umpire to shape (step 49a); from step 56, a screened hex's hidden units apart (`screenedUnits`); from step 81a, the army's allies' hexes too (`allied`, never screened; not its own army's, nor its commander's other armies'), one per hex and side |
+| GET | `/api/campaigns/{id}/sightings/due` | The sightings the open turn's orders give, per observing army, possible screens flagged, for the Umpire to shape (step 49a); from step 56, a screened hex's hidden units apart (`screenedUnits`); from step 81a, the army's allies' hexes too (`allied`, never screened; not its own army's, nor its commander's other armies'), one per hex and side; from step 83a, units seen during the turn but not at its end (`passing`, at the hex they were last seen) |
 | GET | `/api/campaigns/{id}/sightings` | The sightings the viewer may see, every turn's, oldest first (step 49b) |
 | POST | `/api/armies/{id}/reports` | Send an ally a report `{ toArmyId, note }`, from step 72 a message only (201; not an ally, an army of the same commander (step 71a), or no message: 400; not under way, or an army off the map: 409; from step 68, either army without a Commander in Chief: 409) (step 49c) |
 | GET | `/api/campaigns/{id}/reports` | The reports the viewer may see, newest first |
@@ -3425,3 +3426,15 @@ build on positions.
     - ✅ **82b. In the app:** while moving, tapping a hex out of reach outlines it and says in the move
       prompt how long getting there would take, in place of the notification; the Umpire's prompt
       says it of a target past the turn. Nothing is ordered or drawn along the way.
+83. **Sightings in passing** (decision 0057), in parts:
+    - **83a. The API:** `Sight.Passing` replays the open turn's moves (each unit along its route at
+      an even pace, into each hex halfway through its step) and yields, per observing army, the
+      units of the other side or its allies seen while they or the observer moved but not where
+      the turn leaves them, one per hex where last seen (`passing` on `SightingDueResponse`,
+      `SightingRequest` and `SightingResponse`; `Sighting.Passing`, a migration); a passing
+      request must match one due. Turn news and the email say "seen passing".
+    - **83b. In the app:** `SightingsFields`' **In passing** badge, `entryKey` telling them apart,
+      `sightedForce` saying "seen passing".
+    - **83c. Scouts:** a sighting of only scouts reads "An enemy scout, passing through, not a
+      fighting force", without strength (`TurnNews`, `sightedForce`); the prompt starts it hidden.
+    - **83d. Adding by hand:** **Add a sighting**'s hexes grouped by their armies, searchable.
