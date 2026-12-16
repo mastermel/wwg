@@ -184,6 +184,8 @@ import { TownSearch } from "@/features/maps/TownSearch";
 import { UnitMarkers } from "@/features/maps/UnitMarkers";
 import { useOpenTurns, useOrders } from "@/features/maps/use-orders";
 import { useReview } from "@/features/maps/use-review";
+import { travelTime, travelWords } from "@/features/maps/travel-time";
+import { partAfter } from "@/features/campaigns/calendar";
 import { hasStats } from "@/features/units/unit-types";
 import { errorMessage } from "@/lib/errors";
 import { useOnline } from "@/lib/use-online";
@@ -357,6 +359,8 @@ function MapWorkspace({ campaignId, settings, bounds, manager, user }: MapWorksp
   // back into view (below the header: the Stack's scroll margin).
   const [moving, setMoving] = useState<PlacedUnit | null>(null);
   const [target, setTarget] = useState<Hex | null>(null);
+  // A hex out of reach, tapped while moving: how long getting there would take (decision 0056).
+  const [estimating, setEstimating] = useState<Hex | null>(null);
   // The move being chosen is a force march (step 47): a hex a turn faster, by day.
   const [forceMarch, setForceMarch] = useState(false);
   // Landing a unit from its boats (step 51): the moving unit chooses where it lands.
@@ -735,6 +739,30 @@ function MapWorkspace({ campaignId, settings, bounds, manager, user }: MapWorksp
           .find((step) => step.closedBecause !== null)?.closedBecause
       : undefined;
   const pastTurn = target !== null && !withinTurn?.has(hexKey(target));
+  // How many turns getting there takes (decision 0056): to a hex out of reach, or to the Umpire's
+  // target past the turn. Moving every turn, each by its time of day.
+  const estimateFor = estimating ?? (pastTurn ? target : null);
+  const travel = useMemo(() => {
+    if (!moving || !estimateFor) return null;
+    const part = openTurn?.part;
+    const travellers = (together ?? [moving]).map((placed) => {
+      const type = movesAs(placed);
+      return {
+        type,
+        carried: placed.headingInto,
+        ratesOn: (turn: number) =>
+          ratesFor(
+            costs.rates,
+            type,
+            placed.unit.nation,
+            part ? partAfter(part, turn) : part,
+            calendar.data,
+          ),
+      };
+    });
+    return travelTime(grid, moving.hex, estimateFor, travellers, costs.terrain);
+  }, [moving, together, estimateFor, openTurn?.part, costs, calendar.data, grid]);
+  const travelling = travel && travelWords(travel);
   const lineOf = (from: Hex, path: readonly Hex[]) =>
     [from, ...path].map((hex): [number, number] => {
       const { longitude, latitude } = grid.centre(hex);
@@ -802,6 +830,7 @@ function MapWorkspace({ campaignId, settings, bounds, manager, user }: MapWorksp
     setMoving(null);
     setTogether(null);
     setTarget(null);
+    setEstimating(null);
     setForceMarch(false);
     setLanding(false);
   };
@@ -835,20 +864,23 @@ function MapWorkspace({ campaignId, settings, bounds, manager, user }: MapWorksp
       void landAt(hex);
       return;
     }
+    if (grid.contains(hex) && hexKey(hex) !== hexKey(moving.hex) && !reachable?.has(hexKey(hex))) {
+      // Out of reach this turn: how long it would take instead (decision 0056).
+      setTarget(null);
+      setEstimating(hex);
+      return;
+    }
     const problem = !grid.contains(hex)
       ? "That's outside the campaign's area."
       : hexKey(hex) === hexKey(moving.hex)
         ? together
           ? "They're there already: choose another hex, or Hold."
           : `${moving.unit.name} is there already: choose another hex, or Hold.`
-        : !reachable?.has(hexKey(hex))
-          ? together
-            ? "They can't all get there this turn: it's too far for one of them, or the way is closed."
-            : `${moving.unit.name} can't get there this turn: it's too far, or the way is closed.`
-          : null;
+        : null;
     if (problem) {
       notifications.show({ color: "red", message: problem });
     } else {
+      setEstimating(null);
       setTarget(hex);
     }
   };
@@ -1274,9 +1306,20 @@ function MapWorkspace({ campaignId, settings, bounds, manager, user }: MapWorksp
                         : closedStep
                           ? ` It can't go that way (${closedStep}), but you may take it there.`
                           : " That's further than it can go in a turn.")}
+                    {pastTurn && travelling && ` Getting there takes ${travelling}.`}
                   </>
                 ) : (
                   <>
+                    {estimating &&
+                      travel &&
+                      (travelling ? (
+                        <>
+                          {together ? "They" : "It"} can&apos;t get there this turn: getting there
+                          takes {travelling}.{" "}
+                        </>
+                      ) : (
+                        <>{together ? "They" : "It"} can&apos;t get there: the way is closed. </>
+                      ))}
                     Tap a shaded hex for where <strong>{movingName}</strong>{" "}
                     {together ? "move to, together" : "moves to"}.
                   </>
@@ -1431,7 +1474,7 @@ function MapWorkspace({ campaignId, settings, bounds, manager, user }: MapWorksp
           />
           <SelectedHexLayer
             grid={grid}
-            hex={idle ? (chosen?.hex ?? previewing?.hex ?? null) : null}
+            hex={idle ? (chosen?.hex ?? previewing?.hex ?? null) : estimating}
             destinations={destinations(focused, chosen?.hex ?? previewing?.hex ?? null)}
           />
           {pieces && <DepotMarkers depots={depots.data ?? []} armies={armies.data ?? []} />}

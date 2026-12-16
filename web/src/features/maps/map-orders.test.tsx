@@ -702,7 +702,7 @@ describe("a commander's turn", () => {
     });
   });
 
-  it("won't pick a hex further than the unit can move", async () => {
+  it("won't pick a hex further than the unit can move, but says how long it would take", async () => {
     const requests = serveCommander(draft());
     const user = userEvent.setup();
     // In hex (-3, 1): three hexes away, and line infantry moves two.
@@ -715,11 +715,9 @@ describe("a commander's turn", () => {
     );
     await user.click(screen.getByRole("button", { name: "Click the map" }));
 
-    expect(
-      await screen.findByText(
-        "Imperial Guard can't get there this turn: it's too far, or the way is closed.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Tap a shaded hex/)).toHaveTextContent(
+      "It can't get there this turn: getting there takes 2 turns, moving every turn. Tap a shaded hex for where Imperial Guard moves to.",
+    );
     expect(screen.queryByRole("button", { name: "Confirm" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByText(/Tap a shaded hex/)).not.toBeInTheDocument();

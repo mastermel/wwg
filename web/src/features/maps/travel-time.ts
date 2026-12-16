@@ -187,18 +187,21 @@ export function travelRange(turns: number): { low: number; high: number } {
 
 const turnsWord = (n: number) => (n === 1 ? "1 turn" : `${String(n)} turns`);
 
-/** The estimate in words: "3 turns", "about 5–6 turns", or why there's none. */
-export function describeTravel(time: TravelTime): string {
+/**
+ * How long getting there takes, to follow "Getting there takes": "3 turns, moving every turn",
+ * "about 5–6 turns", "more than 30 turns"; null when the way is closed.
+ */
+export function travelWords(time: TravelTime): string | null {
   switch (time.kind) {
     case "closed":
-      return "It can't get there: the way is closed.";
+      return null;
     case "far":
-      return `It's more than ${String(maxEstimatedTurns)} turns away.`;
+      return `more than ${turnsWord(maxEstimatedTurns)}`;
     case "turns": {
       const { low, high } = travelRange(time.turns);
       return low === high
-        ? `Getting there takes ${turnsWord(low)}, moving every turn.`
-        : `Getting there takes about ${String(low)}–${turnsWord(high)}.`;
+        ? `${turnsWord(low)}, moving every turn`
+        : `about ${String(low)}–${turnsWord(high)}`;
     }
   }
 }

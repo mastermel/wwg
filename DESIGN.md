@@ -3416,12 +3416,12 @@ build on positions.
     - ✅ **81c. End to end:** `sightings.spec.ts`: two allied armies side by side, each due a
       sighting of the other; the Umpire adds one by hand of a hex out of sight, starts the turn,
       and each commander sees theirs as allied, with the turn marked "allies sighted".
-82. **How long to get there** (decision 0056), in parts:
-    - **82a. The estimate:** `travel-time.ts`: `travelTime`, the fewest turns from a hex to another
+82. ✅ **How long to get there** (decision 0056), in parts:
+    - ✅ **82a. The estimate:** `travel-time.ts`: `travelTime`, the fewest turns from a hex to another
       moving every turn (Dijkstra by when each hex is reached, each step by its turn's rates, the
       time of day from `partAfter`; a hex that takes more than a turn gone part of the way into;
       units together at the slowest one's pace; 30 turns at most), `travelRange` (exact up to 4
-      turns, then to a quarter as many again, rounded down) and `describeTravel`.
-    - **82b. In the app:** while moving, tapping a hex out of reach outlines it and says in the move
+      turns, then to a quarter as many again, rounded down) and `travelWords`.
+    - ✅ **82b. In the app:** while moving, tapping a hex out of reach outlines it and says in the move
       prompt how long getting there would take, in place of the notification; the Umpire's prompt
       says it of a target past the turn. Nothing is ordered or drawn along the way.

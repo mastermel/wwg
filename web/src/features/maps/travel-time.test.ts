@@ -8,12 +8,7 @@ import {
 import { hexGrid, hexKey, type Hex } from "@/features/maps/hex-grid";
 import { ratesFor, ratesOf, reach } from "@/features/maps/movement";
 import { indexTerrain, noSettlement } from "@/features/maps/terrain";
-import {
-  describeTravel,
-  travelRange,
-  travelTime,
-  type Traveller,
-} from "@/features/maps/travel-time";
+import { travelRange, travelTime, travelWords, type Traveller } from "@/features/maps/travel-time";
 
 // Around Waterloo in kilometre hexes: room for marches of several turns south from (0, 0).
 const grid = hexGrid({ west: 4.2, south: 50.6, east: 4.6, north: 50.8 }, 1000);
@@ -152,18 +147,12 @@ describe("travelRange", () => {
   });
 });
 
-describe("describeTravel", () => {
+describe("travelWords", () => {
   it("says it in words", () => {
-    expect(describeTravel({ kind: "turns", turns: 1 })).toBe(
-      "Getting there takes 1 turn, moving every turn.",
-    );
-    expect(describeTravel({ kind: "turns", turns: 3 })).toBe(
-      "Getting there takes 3 turns, moving every turn.",
-    );
-    expect(describeTravel({ kind: "turns", turns: 5 })).toBe(
-      "Getting there takes about 5–6 turns.",
-    );
-    expect(describeTravel({ kind: "closed" })).toBe("It can't get there: the way is closed.");
-    expect(describeTravel({ kind: "far" })).toBe("It's more than 30 turns away.");
+    expect(travelWords({ kind: "turns", turns: 1 })).toBe("1 turn, moving every turn");
+    expect(travelWords({ kind: "turns", turns: 3 })).toBe("3 turns, moving every turn");
+    expect(travelWords({ kind: "turns", turns: 5 })).toBe("about 5–6 turns");
+    expect(travelWords({ kind: "far" })).toBe("more than 30 turns");
+    expect(travelWords({ kind: "closed" })).toBeNull();
   });
 });

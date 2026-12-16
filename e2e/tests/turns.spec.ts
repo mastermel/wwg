@@ -580,6 +580,8 @@ test("the Umpire moves a unit past its limit, holds another, and submits for the
   // A third of the map east of the Guard: several 2 km hexes, more than its two a turn.
   await clickMapPart(page, 0.35, 0);
   await expect(page.getByText(/That's further than it can go in a turn\./)).toBeVisible();
+  // And how long getting there would take, moving every turn (decision 0056).
+  await expect(page.getByText(/Getting there takes (about )?\d+(–\d+)? turns/)).toBeVisible();
   await page.getByRole("button", { name: "Move anyway" }).click();
   await expect(page.getByText("Imperial Guard will move.")).toBeVisible();
 

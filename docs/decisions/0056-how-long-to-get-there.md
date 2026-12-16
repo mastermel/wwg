@@ -40,7 +40,7 @@ enemy, concentration and supply all slow it down.
 
 ## Consequences
 
-- Web only: `travel-time.ts` (`travelTime`, `travelRange`, `describeTravel`), `partAfter`
+- Web only: `travel-time.ts` (`travelTime`, `travelRange`, `travelWords`), `partAfter`
   (`calendar.ts`) for the time of day a number of turns on, and the Map page's move prompt. No API
   change.
 - The low end of a range past 2 turns includes forced marches by moving turns in a row, with
