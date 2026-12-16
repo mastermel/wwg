@@ -76,6 +76,22 @@ describe("describeSighting", () => {
     );
   });
 
+  it("calls a sighting of scouts alone no fighting force, without its strength (decision 0057)", () => {
+    const scouts = sighting({ unitTypes: ["Scouts"], strength: "Rough", size: "Small" });
+    expect(describeSighting(scouts, [prussians])).toMatch(
+      /: A scout of Prussian I Corps, passing through: not a fighting force\.$/,
+    );
+    expect(describeSighting({ ...scouts, armyIds: null }, [])).toMatch(
+      /: An enemy scout, passing through: not a fighting force\.$/,
+    );
+    expect(
+      describeSighting(
+        { ...scouts, armyIds: null, allied: true, unitTypes: ["Scouts", "Scouts"], passing: true },
+        [],
+      ),
+    ).toMatch(/: 2 allied scouts, seen passing: not a fighting force\.$/);
+  });
+
   it("says where a sighting came from: an ally's report, or the Umpire", () => {
     expect(
       describeSighting(sighting({ strength: "Exact", points: 60, sharedByArmyId: "p" }), [

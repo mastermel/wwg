@@ -58,6 +58,24 @@ describe("a sighting in passing (decision 0057)", () => {
   });
 });
 
+describe("a sighting of scouts alone (decision 0057)", () => {
+  it("starts with its strength hidden, as scouts have none", () => {
+    const scout = {
+      unitId: "s",
+      armyId: "p",
+      name: "Picket",
+      type: "Scouts",
+      points: 0,
+      afloat: false,
+    } as const;
+    const scouts = { ...due(false), units: [scout] };
+    expect(initialEntries([scouts, due(false)]).map((e) => e.strength)).toEqual([
+      "Hidden",
+      "Rough",
+    ]);
+  });
+});
+
 describe("a sighting of a screened hex (decision 0026)", () => {
   it("sees only the screen, sized by it", () => {
     expect(initialEntries([screened]).map((e) => e.size)).toEqual(["Small"]);

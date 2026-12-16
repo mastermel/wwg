@@ -47,6 +47,20 @@ export const entryKey = (entry: { q: number; r: number; allied: boolean; passing
 const pointsOf = (units: readonly { points: number }[]) =>
   units.reduce((sum, u) => sum + u.points, 0);
 
+/**
+ * The strength a sighting starts with: of allies, exact, as friends can count each other (decision
+ * 0055); of scouts alone, hidden, as they have none (decision 0057); else a rough size.
+ */
+export const suggestedStrength = (
+  units: readonly { type: string }[],
+  allied: boolean,
+): SightingStrength =>
+  units.length > 0 && units.every((u) => u.type === "Scouts")
+    ? "Hidden"
+    : allied
+      ? "Exact"
+      : "Rough";
+
 /** The units a sighting shows: those it sees, and what the screen hides once past it. */
 export const shownUnits = (entry: SightingEntry) =>
   entry.pastScreen ? [...entry.units, ...entry.screenedUnits] : entry.units;
@@ -63,8 +77,8 @@ export const withPastScreen = (entry: SightingEntry, pastScreen: boolean): Sight
 };
 
 /**
- * Each sighting the app found, prefilled: everything shown, with a rough size (decision 0020); of
- * allies, their exact strength, as friends can count each other (decision 0055).
+ * Each sighting the app found, prefilled: everything shown, with a rough size (decision 0020), or
+ * the strength `suggestedStrength` gives.
  */
 export const initialEntries = (due: readonly SightingDueResponse[]): SightingEntry[] =>
   due.map((d) => ({
@@ -84,7 +98,7 @@ export const initialEntries = (due: readonly SightingDueResponse[]): SightingEnt
     showsArmies: true,
     showsTypes: true,
     showsAfloat: d.units.some((u) => u.afloat),
-    strength: d.allied ? "Exact" : "Rough",
+    strength: suggestedStrength(d.units, d.allied),
     size: suggestedSize(pointsOf(d.units)),
   }));
 

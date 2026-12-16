@@ -3435,6 +3435,6 @@ build on positions.
       request must match one due. Turn news and the email say "seen passing".
     - ✅ **83b. In the app:** `SightingsFields`' **In passing** badge, `entryKey` telling them apart,
       `sightedForce` saying "seen passing".
-    - **83c. Scouts:** a sighting of only scouts reads "An enemy scout, passing through, not a
+    - ✅ **83c. Scouts:** a sighting of only scouts reads "An enemy scout, passing through, not a
       fighting force", without strength (`TurnNews`, `sightedForce`); the prompt starts it hidden.
     - **83d. Adding by hand:** **Add a sighting**'s hexes grouped by their armies, searchable.

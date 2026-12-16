@@ -20,8 +20,13 @@ public sealed class PassingSightingTests : ApiTest
 
     private static readonly Hex Far = new(2, -1);
 
-    /// <summary>Started, with the enemy's hussars placed before the start, so they have a route.</summary>
-    private async Task<(CampaignScenario Scenario, Guid Enemy, Guid Hussars)> StartedAsync()
+    /// <summary>
+    /// Started, with the enemy's hussars (or a scout, decision 0028) placed before the start, so
+    /// they have a route.
+    /// </summary>
+    private async Task<(CampaignScenario Scenario, Guid Enemy, Guid Hussars)> StartedAsync(
+        bool scout = false
+    )
     {
         var scenario = await CreateCampaignScenarioAsync();
         await TurnSteps.SetCalendarAsync(scenario);
@@ -34,13 +39,15 @@ public sealed class PassingSightingTests : ApiTest
                 Token
             );
         var enemy = (await created.Content.ReadAsAsync<ArmyResponse>())!.Id;
-        var hussars = await LibrarySteps.AddUnitAsync(
-            scenario,
-            "Hussars",
-            UnitType.LightCavalry,
-            points: 30,
-            armyId: enemy
-        );
+        var hussars = scout
+            ? await LibrarySteps.AddScoutAsync(scenario, armyId: enemy)
+            : await LibrarySteps.AddUnitAsync(
+                scenario,
+                "Hussars",
+                UnitType.LightCavalry,
+                points: 30,
+                armyId: enemy
+            );
         using var placed = await TurnSteps.PlaceAsync(scenario, hussars, Far);
         placed.EnsureSuccessStatusCode();
         using var started = await TurnSteps.StartAsync(scenario);
@@ -213,5 +220,49 @@ public sealed class PassingSightingTests : ApiTest
         using var next = await NextTurnAsync(scenario, enemy, Passing(scenario, new Hex(1, 1)));
 
         await next.AssertProblemAsync(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task StartNextTurn_AScoutSeenPassing_IsNoFightingForceInTheEmail()
+    {
+        var (scenario, enemy, scout) = await StartedAsync(scout: true);
+        using var _ = scenario;
+        await MoveAsync(scenario, enemy, scout, new Hex(1, 0), new Hex(1, 1));
+
+        using var next = await NextTurnAsync(scenario, enemy, Passing(scenario, new Hex(1, 0)));
+        next.EnsureSuccessStatusCode();
+
+        var email = await Emails.WaitForEmailToAsync("commander@example.com", "turn 2 has started");
+        Assert.Contains(
+            "- Hex (1, 0): A scout of Prussians, seen passing: not a fighting force.",
+            email.TextBody,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public async Task StartNextTurn_AScoutInSightWithItsArmyHidden_IsAnEnemyScout()
+    {
+        var (scenario, enemy, scout) = await StartedAsync(scout: true);
+        using var _ = scenario;
+        await MoveAsync(scenario, enemy, scout, new Hex(1, 0));
+
+        using var next = await NextTurnAsync(
+            scenario,
+            enemy,
+            Passing(scenario, new Hex(1, 0)) with
+            {
+                ShowsArmies = false,
+                Passing = false,
+            }
+        );
+        next.EnsureSuccessStatusCode();
+
+        var email = await Emails.WaitForEmailToAsync("commander@example.com", "turn 2 has started");
+        Assert.Contains(
+            "- Hex (1, 0): An enemy scout, passing through: not a fighting force.",
+            email.TextBody,
+            StringComparison.Ordinal
+        );
     }
 }

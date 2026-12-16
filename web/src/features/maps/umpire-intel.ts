@@ -5,7 +5,7 @@ import type {
   UnitPosition,
 } from "@/api/generated/model";
 import { hexKey, type Hex } from "@/features/maps/hex-grid";
-import { entryKey, type SightingEntry } from "@/features/maps/sighting-entries";
+import { entryKey, type SightingEntry, suggestedStrength } from "@/features/maps/sighting-entries";
 import { areAllies, suggestedSize } from "@/features/maps/sightings";
 
 /** A unit the Umpire can tell an army of (decision 0035), where it stood as the open turn started. */
@@ -110,7 +110,7 @@ export function sightingEntries(
           showsArmies: true,
           showsTypes: true,
           showsAfloat: units.some((u) => u.afloat),
-          strength: allied ? "Exact" : "Rough",
+          strength: suggestedStrength(units, allied),
           size: suggestedSize(units.reduce((sum, u) => sum + u.points, 0)),
         };
   });

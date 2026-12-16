@@ -100,24 +100,46 @@ export function sightingsIn(
 
 /** Whose, what, how strong, whether in passing, and how it came: a sighting without where. */
 export function sightedForce(sighting: SightingResponse, armies: readonly ArmySummary[]) {
+  const names = (ids: readonly string[]) =>
+    ids.map((id) => armies.find((a) => a.id === id)?.name ?? "an army").join(" and ");
+  const afloat = sighting.afloat ? ", on boats" : "";
+  const source = sighting.sharedByArmyId
+    ? ` (from ${armies.find((a) => a.id === sighting.sharedByArmyId)?.name ?? "an ally"}'s report)`
+    : sighting.byUmpire
+      ? " (reported)"
+      : "";
+  const types = sighting.unitTypes;
+  if (types && types.length > 0 && types.every((t) => t === "Scouts")) {
+    // Scouts only watch (decision 0028): not a force on its way (decision 0057).
+    const how = sighting.passing ? "seen passing" : "passing through";
+    return `${describeScouts(sighting, types.length, names)}${afloat}, ${how}: not a fighting force${source}`;
+  }
+
   const whose = sighting.armyIds
-    ? sighting.armyIds.map((id) => armies.find((a) => a.id === id)?.name ?? "an army").join(" and ")
+    ? names(sighting.armyIds)
     : sighting.allied
       ? "Allied troops"
       : "Enemy troops";
-  const what = sighting.unitTypes ? `: ${describeTypes(sighting.unitTypes)}` : "";
+  const what = types ? `: ${describeTypes(types)}` : "";
   const strength =
     sighting.strength === "Exact" && sighting.points !== null
       ? `, ${String(sighting.points)} points`
       : sighting.strength === "Rough" && sighting.size
         ? `, ${forceSizeLabels[sighting.size]}`
         : "";
-  const afloat = sighting.afloat ? ", on boats" : "";
   const passing = sighting.passing ? ", seen passing" : "";
-  const source = sighting.sharedByArmyId
-    ? ` (from ${armies.find((a) => a.id === sighting.sharedByArmyId)?.name ?? "an ally"}'s report)`
-    : sighting.byUmpire
-      ? " (reported)"
-      : "";
   return `${whose}${what}${strength}${afloat}${passing}${source}`;
+}
+
+/** "An enemy scout", "2 allied scouts", "A scout of Prussian I Corps". */
+function describeScouts(
+  sighting: SightingResponse,
+  count: number,
+  names: (ids: readonly string[]) => string,
+) {
+  if (sighting.armyIds) {
+    return `${count === 1 ? "A scout" : `${String(count)} scouts`} of ${names(sighting.armyIds)}`;
+  }
+  const whose = sighting.allied ? "allied" : "enemy";
+  return count === 1 ? `An ${whose} scout` : `${String(count)} ${whose} scouts`;
 }

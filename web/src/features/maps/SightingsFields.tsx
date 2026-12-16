@@ -23,6 +23,7 @@ import {
   entryKey,
   shownUnits,
   type SightingEntry,
+  suggestedStrength,
   withPastScreen,
 } from "@/features/maps/sighting-entries";
 import { hasStats, unitTypeLabels } from "@/features/units/unit-types";
@@ -143,7 +144,7 @@ export function SightingsFields({
         showsArmies: true,
         showsTypes: true,
         showsAfloat: units.some((u) => u.afloat),
-        strength: allied ? "Exact" : "Rough",
+        strength: suggestedStrength(units, allied),
         size: suggestedSize(units.reduce((sum, u) => sum + u.points, 0)),
       },
     ]);

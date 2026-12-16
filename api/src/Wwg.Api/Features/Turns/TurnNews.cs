@@ -144,9 +144,17 @@ internal static partial class TurnNewsBuilder
     private static string Describe(Sighting s, Dictionary<Guid, string> armies)
     {
         var where = s.ShowsHex ? HexName(new Hex(s.Q, s.R)) : s.Whereabouts;
+        var afloat = s.Afloat == true ? ", on boats" : "";
+        var source = s.ByUmpire ? " (reported)" : "";
+        if (s.UnitTypes is { Count: > 0 } scouts && scouts.All(t => t == UnitType.Scouts))
+        {
+            // Scouts only watch (decision 0028): not a force on its way (decision 0057).
+            var how = s.Passing ? "seen passing" : "passing through";
+            return $"{where}: {Scouts(s, scouts.Count, armies)}{afloat}, {how}: not a fighting force{source}.";
+        }
+
         var whose =
-            s.ArmyIds is { } ids
-                ? string.Join(" and ", ids.Select(id => armies.GetValueOrDefault(id) ?? "an army"))
+            s.ArmyIds is { } ids ? ArmyNames(ids, armies)
             : s.Allied ? "Allied troops"
             : "Enemy troops";
         var what = s.UnitTypes is { } types ? $": {DescribeTypes(types)}" : "";
@@ -157,10 +165,21 @@ internal static partial class TurnNewsBuilder
                 $", a {size.ToString().ToLowerInvariant()} force",
             _ => "",
         };
-        var afloat = s.Afloat == true ? ", on boats" : "";
         var passing = s.Passing ? ", seen passing" : "";
-        var source = s.ByUmpire ? " (reported)" : "";
         return $"{where}: {whose}{what}{strength}{afloat}{passing}{source}.";
+    }
+
+    private static string ArmyNames(List<Guid> ids, Dictionary<Guid, string> armies) =>
+        string.Join(" and ", ids.Select(id => armies.GetValueOrDefault(id) ?? "an army"));
+
+    /// <summary>"An enemy scout", "2 allied scouts", "A scout of the Prussians".</summary>
+    private static string Scouts(Sighting s, int count, Dictionary<Guid, string> armies)
+    {
+        var scouts = count == 1 ? "scout" : $"{count} scouts";
+        return s.ArmyIds is { } ids
+                ? $"{(count == 1 ? "A scout" : scouts)} of {ArmyNames(ids, armies)}"
+            : count == 1 ? (s.Allied ? "An allied scout" : "An enemy scout")
+            : $"{count} {(s.Allied ? "allied" : "enemy")} scouts";
     }
 
     /// <summary>Units out of supply (newly, or for how long) and depots cut off, by army.</summary>
