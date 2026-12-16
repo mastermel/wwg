@@ -18,6 +18,10 @@ namespace Wwg.Api.Features.Sightings;
 /// </param>
 /// <param name="Hidden">The enemy's units there that the screen hides; none of allies.</param>
 /// <param name="Allied">Whether the units are allies' rather than the enemy's.</param>
+/// <param name="Passing">
+/// Seen during the turn but not where it leaves them (decision 0057): <paramref name="At"/> is
+/// where they were last seen, and <paramref name="Observer"/> where its unit was then.
+/// </param>
 internal sealed record SightCandidate(
     Guid ObservingArmyId,
     Hex At,
@@ -25,8 +29,25 @@ internal sealed record SightCandidate(
     bool Screened,
     List<UnitPlace> Units,
     List<UnitPlace> Hidden,
-    bool Allied = false
-);
+    bool Allied = false,
+    bool Passing = false
+)
+{
+    /// <summary>Where it is roughly, from the observer, as its observers are told.</summary>
+    public string Whereabouts
+    {
+        get
+        {
+            var roughly = Sight.Roughly(At, Observer);
+            return Passing
+                ? $"Seen passing, {char.ToLowerInvariant(roughly[0])}{roughly[1..]}"
+                : roughly;
+        }
+    }
+}
+
+/// <summary>When a unit was last seen in passing, in what, and whether hidden (decision 0057).</summary>
+internal sealed record LastSight(double When, SightCandidate Seen, bool Hidden);
 
 /// <summary>
 /// What units can see (the rules, §K.1; decision 0020), by the map's terrain only: from flat ground
@@ -162,6 +183,129 @@ internal static class Sight
                 .ThenBy(c => c.At.Q),
         ];
     }
+
+    /// <summary>
+    /// The units seen in passing (decision 0057): those of the other side, or of the army's allies,
+    /// that an army's units see at some moment of the turn, while they or the observer are on the
+    /// move, but don't see where the turn leaves them (<paramref name="atEnd"/>). Each unit goes
+    /// along its route (its hex as the turn began, then each step) at an even pace over the whole
+    /// turn, crossing into each hex halfway through its step. One per army, hex where last seen,
+    /// and side, ordered as <see cref="Candidates"/>.
+    /// </summary>
+    public static List<SightCandidate> Passing(
+        IReadOnlyList<UnitPlace> places,
+        IReadOnlyDictionary<Guid, List<Hex>> routes,
+        Func<Hex, Terrain> ground,
+        IReadOnlyDictionary<Guid, ArmyKin> armies,
+        IReadOnlyList<SightCandidate> atEnd
+    )
+    {
+        var route = places.ToDictionary(
+            p => p.UnitId,
+            p => routes.TryGetValue(p.UnitId, out var r) && r.Count > 1 ? r : [p.At]
+        );
+        var covered = atEnd
+            .SelectMany(c =>
+                c.Units.Concat(c.Hidden).Select(u => (c.ObservingArmyId, c.Allied, u.UnitId))
+            )
+            .ToHashSet();
+        // Each unit's last sight by each army.
+        var last = new Dictionary<(Guid Army, bool Allied, Guid Unit), LastSight>();
+        foreach (var t in Moments(route.Values))
+        {
+            var moved = route.Where(r => Step(r.Value, t) > 0).Select(r => r.Key).ToHashSet();
+            if (moved.Count == 0)
+            {
+                continue;
+            }
+
+            var then = places
+                .Select(p => p with { At = route[p.UnitId][Step(route[p.UnitId], t)] })
+                .ToList();
+            foreach (var seen in Candidates(then, ground, armies))
+            {
+                var observerMoved = moved.Contains(seen.Observer.UnitId);
+                foreach (
+                    var (unit, hidden) in seen
+                        .Units.Select(u => (u, false))
+                        .Concat(seen.Hidden.Select(u => (u, true)))
+                )
+                {
+                    var key = (seen.ObservingArmyId, seen.Allied, unit.UnitId);
+                    if (
+                        (observerMoved || moved.Contains(unit.UnitId))
+                        && !covered.Contains(key)
+                        // Seen outright earlier beats hidden later.
+                        && !(hidden && last.TryGetValue(key, out var was) && !was.Hidden)
+                    )
+                    {
+                        last[key] = new(t, seen, hidden);
+                    }
+                }
+            }
+        }
+
+        return Merged(last);
+    }
+
+    /// <summary>Which hex of its route a unit is in at a moment of the turn (0–1).</summary>
+    private static int Step(List<Hex> route, double t) =>
+        Math.Min(route.Count - 1, (int)Math.Floor((t * (route.Count - 1)) + 0.5));
+
+    /// <summary>
+    /// A moment between each two where anyone crosses into a hex: between two, nothing changes.
+    /// </summary>
+    private static List<double> Moments(IEnumerable<List<Hex>> routes)
+    {
+        var crossings = routes
+            .SelectMany(r =>
+                Enumerable.Range(1, r.Count - 1).Select(k => (k - 0.5) / (r.Count - 1))
+            )
+            .Append(0)
+            .Append(1)
+            .Distinct()
+            .Order()
+            .ToList();
+        return [.. crossings.Zip(crossings.Skip(1), (a, b) => (a + b) / 2)];
+    }
+
+    /// <summary>
+    /// The units last seen in passing, one sighting per army, hex and side, ordered as
+    /// <see cref="Candidates"/>.
+    /// </summary>
+    private static List<SightCandidate> Merged(
+        Dictionary<(Guid Army, bool Allied, Guid Unit), LastSight> last
+    ) =>
+        [
+            .. last.GroupBy(l => (l.Key.Army, l.Value.Seen.At, l.Key.Allied))
+                .Select(g =>
+                {
+                    var latest = g.MaxBy(l => l.Value.When).Value.Seen;
+                    var units = g.Select(l => l.Key.Unit).ToHashSet();
+                    var hidden = g.Where(l => l.Value.Hidden).Select(l => l.Key.Unit).ToHashSet();
+                    var inHex = g.Select(l => l.Value.Seen)
+                        .SelectMany(s => s.Units.Concat(s.Hidden))
+                        .Where(u => units.Contains(u.UnitId))
+                        .DistinctBy(u => u.UnitId)
+                        .ToList();
+                    return new SightCandidate(
+                        g.Key.Army,
+                        g.Key.At,
+                        latest.Observer,
+                        g.Any(l => l.Value.Seen.Screened),
+                        [.. inHex.Where(u => !hidden.Contains(u.UnitId))],
+                        [.. inHex.Where(u => hidden.Contains(u.UnitId))],
+                        g.Key.Allied,
+                        Passing: true
+                    );
+                })
+                // Hidden in passing alone: nothing was seen to prompt a sighting.
+                .Where(c => c.Units.Count > 0)
+                .OrderBy(c => c.ObservingArmyId)
+                .ThenBy(c => c.Allied)
+                .ThenBy(c => c.At.R)
+                .ThenBy(c => c.At.Q),
+        ];
 
     /// <summary>
     /// What a hex's units show the enemy (decision 0026): where some are screening, only they're

@@ -35,6 +35,10 @@ public sealed record SightedUnitResponse(
 /// </param>
 /// <param name="ScreenedUnits">The enemy's units there that the screen hides; none of allies.</param>
 /// <param name="Allied">Whether the units are allies' (decision 0055) rather than the enemy's.</param>
+/// <param name="Passing">
+/// Seen during the turn but out of sight where it leaves them (decision 0057): the hex is where
+/// they were last seen.
+/// </param>
 public sealed record SightingDueResponse(
     Guid ObservingArmyId,
     int Q,
@@ -43,7 +47,8 @@ public sealed record SightingDueResponse(
     bool Screened,
     IReadOnlyList<SightedUnitResponse> Units,
     IReadOnlyList<SightedUnitResponse> ScreenedUnits,
-    bool Allied
+    bool Allied,
+    bool Passing
 );
 
 /// <summary>The Umpire's shaping of one sighting, when starting the next turn (decision 0020).</summary>
@@ -62,6 +67,10 @@ public sealed record SightingDueResponse(
 /// <param name="Allied">
 /// Whether it's of the army's allies in the hex (decision 0055) rather than of the enemy.
 /// </param>
+/// <param name="Passing">
+/// Whether it's of units seen in passing (decision 0057), last seen in the hex: one of the
+/// sightings due, never added by hand.
+/// </param>
 public sealed record SightingRequest(
     [property: JsonRequired] Guid ObservingArmyId,
     [property: JsonRequired] int Q,
@@ -73,7 +82,8 @@ public sealed record SightingRequest(
     [property: EnumDataType(typeof(ForceSize))] ForceSize? Size = null,
     bool ShowsAfloat = false,
     bool PastScreen = false,
-    bool Allied = false
+    bool Allied = false,
+    bool Passing = false
 );
 
 /// <summary>
@@ -97,6 +107,7 @@ public sealed record SightingRequest(
 /// <param name="SharedByArmyId">The ally whose report brought it, if one did.</param>
 /// <param name="Afloat">Whether the force was on boats, if shown.</param>
 /// <param name="Allied">Whether it was of the army's allies rather than of the enemy.</param>
+/// <param name="Passing">Whether they were seen in passing, last in the hex (decision 0057).</param>
 public sealed record SightingResponse(
     Guid Id,
     Guid ObservingArmyId,
@@ -114,5 +125,6 @@ public sealed record SightingResponse(
     bool ByUmpire,
     Guid? SharedByArmyId,
     bool? Afloat,
-    bool Allied
+    bool Allied,
+    bool Passing
 );

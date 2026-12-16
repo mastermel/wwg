@@ -1349,6 +1349,9 @@ namespace Wwg.Api.Data.Migrations
                     b.Property<Guid>("ObservingArmyId")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("Passing")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("Points")
                         .HasColumnType("INTEGER");
 

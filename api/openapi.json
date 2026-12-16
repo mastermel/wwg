@@ -10435,7 +10435,8 @@
           "screened",
           "units",
           "screenedUnits",
-          "allied"
+          "allied",
+          "passing"
         ],
         "type": "object",
         "properties": {
@@ -10479,6 +10480,10 @@
           "allied": {
             "type": "boolean",
             "description": "Whether the units are allies' (decision 0055) rather than the enemy's."
+          },
+          "passing": {
+            "type": "boolean",
+            "description": "Seen during the turn but out of sight where it leaves them (decision 0057): the hex is where\nthey were last seen."
           }
         },
         "description": "A sighting the closing turn gives (decision 0020): another side's hex an army can see, or its\nallies' (decision 0055), for the Umpire to shape when starting the next turn."
@@ -10551,6 +10556,11 @@
             "type": "boolean",
             "description": "Whether it's of the army's allies in the hex (decision 0055) rather than of the enemy.",
             "default": false
+          },
+          "passing": {
+            "type": "boolean",
+            "description": "Whether it's of units seen in passing (decision 0057), last seen in the hex: one of the\nsightings due, never added by hand.",
+            "default": false
           }
         },
         "description": "The Umpire's shaping of one sighting, when starting the next turn (decision 0020)."
@@ -10573,7 +10583,8 @@
           "byUmpire",
           "sharedByArmyId",
           "afloat",
-          "allied"
+          "allied",
+          "passing"
         ],
         "type": "object",
         "properties": {
@@ -10694,6 +10705,10 @@
           "allied": {
             "type": "boolean",
             "description": "Whether it was of the army's allies rather than of the enemy."
+          },
+          "passing": {
+            "type": "boolean",
+            "description": "Whether they were seen in passing, last in the hex (decision 0057)."
           }
         },
         "description": "What an army saw of a hex of the other side's units, or of its allies' (decision 0055), on a\nturn (decision 0020)."

@@ -41,11 +41,12 @@ internal static class SightingEndpoints
                     c.ObservingArmyId,
                     c.At.Q,
                     c.At.R,
-                    Sight.Roughly(c.At, c.Observer),
+                    c.Whereabouts,
                     c.Screened,
                     Sighted(c.Units),
                     Sighted(c.Hidden),
-                    c.Allied
+                    c.Allied,
+                    c.Passing
                 ))
                 .ToList()
         );
@@ -113,24 +114,31 @@ internal static class SightingEndpoints
                         s.ByUmpire,
                         s.SharedByArmyId,
                         s.Afloat,
-                        s.Allied
+                        s.Allied,
+                        s.Passing
                     );
                 })
                 .ToList()
         );
     }
 
-    /// <summary>The sightings where the open turn's orders as given leave the units.</summary>
+    /// <summary>
+    /// The sightings where the open turn's orders as given leave the units, then those seen in
+    /// passing on the way (decision 0057).
+    /// </summary>
     public static async Task<List<SightCandidate>> DueAsync(
         WwgDbContext db,
         Guid campaignId,
         CancellationToken cancellationToken
     )
     {
-        var (_, next) = await Whereabouts.LoadAsync(db, campaignId, cancellationToken);
+        var (now, next) = await Whereabouts.LoadAsync(db, campaignId, cancellationToken);
+        var routes = await Whereabouts.RoutesAsync(db, campaignId, now, cancellationToken);
         var ground = await GroundAsync(db, campaignId, cancellationToken);
+        var terrain = (Hex hex) => ground.GetValueOrDefault(hex, Terrain.Flat);
         var armies = await Allies.LoadAsync(db, campaignId, cancellationToken);
-        return Sight.Candidates(next, hex => ground.GetValueOrDefault(hex, Terrain.Flat), armies);
+        var atEnd = Sight.Candidates(next, terrain, armies);
+        return [.. atEnd, .. Sight.Passing(next, routes, terrain, armies, atEnd)];
     }
 
     /// <summary>Each hex's ground on the map (Flat where nothing's stored).</summary>

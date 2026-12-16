@@ -158,8 +158,9 @@ internal static partial class TurnNewsBuilder
             _ => "",
         };
         var afloat = s.Afloat == true ? ", on boats" : "";
+        var passing = s.Passing ? ", seen passing" : "";
         var source = s.ByUmpire ? " (reported)" : "";
-        return $"{where}: {whose}{what}{strength}{afloat}{source}.";
+        return $"{where}: {whose}{what}{strength}{afloat}{passing}{source}.";
     }
 
     /// <summary>Units out of supply (newly, or for how long) and depots cut off, by army.</summary>

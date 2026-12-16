@@ -107,4 +107,41 @@ internal static class Whereabouts
             )
         );
     }
+
+    /// <summary>
+    /// The route each unit moving in the open turn takes (decision 0057): its hex as the turn began
+    /// (<paramref name="now"/>), then each hex its order's path enters; not the hex it only gets
+    /// part of the way into.
+    /// </summary>
+    public static async Task<Dictionary<Guid, List<Hex>>> RoutesAsync(
+        WwgDbContext db,
+        Guid campaignId,
+        IReadOnlyList<UnitPlace> now,
+        CancellationToken cancellationToken
+    )
+    {
+        var moves = await db
+            .UnitOrders.AsNoTracking()
+            .Where(o =>
+                o.ArmyUnit.CampaignId == campaignId
+                && o.ArmyTurn.CampaignTurn.ClosedAt == null
+                && o.Kind == OrderKind.Move
+            )
+            .Select(o => new
+            {
+                o.UnitId,
+                o.Path,
+                o.Progress,
+            })
+            .ToListAsync(cancellationToken);
+        var start = now.ToDictionary(p => p.UnitId, p => p.At);
+        return moves
+            .Where(m => m.Path.Count > 0 && start.ContainsKey(m.UnitId))
+            .ToDictionary(
+                m => m.UnitId,
+                m =>
+                    (List<Hex>)
+                        [start[m.UnitId], .. m.Progress is null ? m.Path : m.Path.SkipLast(1)]
+            );
+    }
 }

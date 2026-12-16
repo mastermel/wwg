@@ -16,6 +16,7 @@ const due = (afloat: boolean): SightingDueResponse => ({
   units: [{ unitId: "u", armyId: "p", name: "Brigade", type: "LineInfantry", points: 30, afloat }],
   screenedUnits: [],
   allied: false,
+  passing: false,
 });
 
 const screened: SightingDueResponse = {

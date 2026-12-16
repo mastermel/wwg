@@ -37,13 +37,14 @@ internal static class SightingRecords
         }
 
         var (_, next) = await Whereabouts.LoadAsync(db, campaignId, cancellationToken);
-        var found = (await SightingEndpoints.DueAsync(db, campaignId, cancellationToken))
+        var due = await SightingEndpoints.DueAsync(db, campaignId, cancellationToken);
+        var found = due.Where(c => !c.Passing)
             .Select(c => (c.ObservingArmyId, c.At, c.Allied))
             .ToHashSet();
         var armies = await Allies.LoadAsync(db, campaignId, cancellationToken);
         foreach (
             var request in confirmed
-                .GroupBy(r => (r.ObservingArmyId, r.Q, r.R, r.Allied))
+                .GroupBy(r => (r.ObservingArmyId, r.Q, r.R, r.Allied, r.Passing))
                 .Select(g => g.Last())
         )
         {
@@ -51,34 +52,100 @@ internal static class SightingRecords
             {
                 return "That army isn't in this campaign.";
             }
-
-            var hex = new Hex(request.Q, request.R);
-            var there = next.Where(p =>
-                    p.At == hex
-                    && (
-                        request.Allied
-                            ? armies.AreAllies(request.ObservingArmyId, p.ArmyId)
-                            : p.SideId != army.SideId
-                    )
-                )
-                .ToList();
-            // Allies don't screen from friends (decision 0055): all of theirs there are seen.
-            var seen = request.PastScreen || request.Allied ? there : Sight.Screen(there).Seen;
-            if (seen.Count == 0)
-            {
-                return request.Allied
-                    ? $"Hex ({request.Q}, {request.R}) holds none of the army's allies."
-                    : $"Hex ({request.Q}, {request.R}) holds none of the other side's units.";
-            }
             if (request.Strength == SightingStrength.Rough && request.Size is null)
             {
                 return "Give a rough size, or show the strength another way.";
             }
 
-            db.Sightings.Add(Record(request, turn, hex, PointsNow(db, seen), next, found));
+            var (sighting, problem) = request.Passing
+                ? Passed(db, request, turn, due, next)
+                : Seen(db, request, turn, next, found, armies, army.SideId);
+            if (sighting is null)
+            {
+                return problem;
+            }
+
+            db.Sightings.Add(sighting);
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// A sighting (not added) of the units where the turn leaves them, or why it won't do: none of
+    /// the side the request names is there.
+    /// </summary>
+    private static (Sighting? Sighting, string? Problem) Seen(
+        WwgDbContext db,
+        SightingRequest request,
+        int turn,
+        List<UnitPlace> next,
+        HashSet<(Guid, Hex, bool)> found,
+        Dictionary<Guid, ArmyKin> armies,
+        Guid side
+    )
+    {
+        var hex = new Hex(request.Q, request.R);
+        var there = next.Where(p =>
+                p.At == hex
+                && (
+                    request.Allied
+                        ? armies.AreAllies(request.ObservingArmyId, p.ArmyId)
+                        : p.SideId != side
+                )
+            )
+            .ToList();
+        // Allies don't screen from friends (decision 0055): all of theirs there are seen.
+        var seen = request.PastScreen || request.Allied ? there : Sight.Screen(there).Seen;
+        if (seen.Count == 0)
+        {
+            return (
+                null,
+                request.Allied
+                    ? $"Hex ({request.Q}, {request.R}) holds none of the army's allies."
+                    : $"Hex ({request.Q}, {request.R}) holds none of the other side's units."
+            );
+        }
+
+        return (Record(request, turn, hex, PointsNow(db, seen), next, found), null);
+    }
+
+    /// <summary>
+    /// A sighting (not added) of units seen in passing (decision 0057), as one of the sightings
+    /// due, or why it won't do: the app found it, so it's never the Umpire's own.
+    /// </summary>
+    private static (Sighting? Sighting, string? Problem) Passed(
+        WwgDbContext db,
+        SightingRequest request,
+        int turn,
+        List<SightCandidate> due,
+        List<UnitPlace> places
+    )
+    {
+        var hex = new Hex(request.Q, request.R);
+        var passed = due.SingleOrDefault(c =>
+            c.Passing
+            && c.ObservingArmyId == request.ObservingArmyId
+            && c.At == hex
+            && c.Allied == request.Allied
+        );
+        if (passed is null)
+        {
+            return (null, $"The army saw nothing pass by hex ({request.Q}, {request.R}).");
+        }
+
+        var units = request.PastScreen ? [.. passed.Units, .. passed.Hidden] : passed.Units;
+        var sighting = Record(
+            request,
+            turn,
+            hex,
+            PointsNow(db, units),
+            places,
+            [(request.ObservingArmyId, hex, request.Allied)]
+        );
+        sighting.Whereabouts = passed.Whereabouts;
+        sighting.Passing = true;
+        return (sighting, null);
     }
 
     /// <summary>

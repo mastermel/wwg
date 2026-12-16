@@ -69,4 +69,9 @@ internal sealed class Sighting : Entity
 
     /// <summary>Of the army's allies rather than of the enemy (decision 0055).</summary>
     public bool Allied { get; set; }
+
+    /// <summary>
+    /// Seen during the turn but out of sight by its end (decision 0057), last in the hex.
+    /// </summary>
+    public bool Passing { get; set; }
 }
