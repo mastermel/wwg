@@ -73,7 +73,7 @@ function CalendarForm({
   const form = useForm<CalendarValues>({
     resolver: zodResolver(UpdateCampaignCalendarBody),
     defaultValues: {
-      startDate: calendar.startDate ?? null,
+      startDate: calendar.startDate,
       firstTurnPart: calendar.firstTurnPart,
       morningNations: [...calendar.morningNations],
       afternoonNations: [...calendar.afternoonNations],

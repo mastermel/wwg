@@ -10,9 +10,7 @@ export interface PickedOut {
 
 /** Whether these units are the ones picked out: the same formation, whichever list it's in. */
 export const isPickedOut = (picked: PickedOut | null, unitIds: readonly string[]) =>
-  picked !== null &&
-  picked.unitIds.size === unitIds.length &&
-  unitIds.every((id) => picked.unitIds.has(id));
+  picked?.unitIds.size === unitIds.length && unitIds.every((id) => picked.unitIds.has(id));
 
 /**
  * What stands out on the map, as a test of each unit: a picked-out formation's units; else the

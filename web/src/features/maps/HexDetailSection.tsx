@@ -206,7 +206,7 @@ function DetailForm({
       features: detail.features,
       dominant: detail.dominant,
       favorability: detail.favorability,
-      forArmyId: detail.forArmyId ?? null,
+      forArmyId: detail.forArmyId,
       shownToArmyIds: [...detail.shownToArmyIds],
       shownToAll: detail.shownToAll,
     },
@@ -341,7 +341,7 @@ function DetailForm({
               label="Asked by"
               placeholder="No army"
               data={armies}
-              value={field.value ?? null}
+              value={field.value}
               onChange={field.onChange}
               clearable
               comboboxProps={{ withinPortal: false }}

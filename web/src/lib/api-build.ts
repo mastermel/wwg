@@ -24,7 +24,7 @@ function save(build: string) {
  * on a first visit. Part of the offline cache's buster (`query-persistence.ts`), so data saved
  * from one API build is never restored for another.
  */
-export const startingApiBuild: string | null = readSaved();
+export const startingApiBuild = readSaved();
 
 /** The API build this page is working with: the one it started with, or the first one seen. */
 let pageBuild = startingApiBuild;

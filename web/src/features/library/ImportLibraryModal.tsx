@@ -106,7 +106,7 @@ export function ImportLibraryModal({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const ready = preview !== null && preview.errorCount === 0 && preview.unitCount > 0;
+  const ready = preview?.errorCount === 0 && preview.unitCount > 0;
 
   return (
     <Modal opened onClose={onClose} title="Import the library" centered size="lg">

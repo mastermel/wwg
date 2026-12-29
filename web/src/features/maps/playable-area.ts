@@ -93,7 +93,7 @@ export function playableOutline(area: MapBounds, hexSize: number | null): Positi
   for (const [key, first] of next) {
     if (seen.has(key)) continue;
     const ring: Position[] = [];
-    let at: string = key;
+    let at = key;
     let to: Position | undefined = first;
     while (to && !seen.has(at)) {
       seen.add(at);

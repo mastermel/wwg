@@ -73,12 +73,12 @@ const UnitForm = CreateUnitBody.extend({
   // message doesn't say the FF is missing too; not while the field has a message of its own.
   .refine((values) => !hasStats(values.type) || (values.fightingFactor ?? 0) >= ffMin, {
     path: ["fightingFactor"],
-    message: ffError,
+    error: ffError,
     when: ({ issues }) => !issues.some((issue) => issue.path?.[0] === "fightingFactor"),
   })
   .refine((values) => !hasStats(values.type) || values.points !== undefined, {
     path: ["points"],
-    message: pointsError,
+    error: pointsError,
     when: ({ issues }) => !issues.some((issue) => issue.path?.[0] === "points"),
   })
   // A unit without them sends 0 for both, whatever the hidden fields held.
@@ -389,7 +389,7 @@ export function UnitFormModal({
                     label="Figures"
                     placeholder="Not known"
                     data={statusOptions}
-                    value={field.value ?? null}
+                    value={field.value}
                     onChange={field.onChange}
                     onBlur={field.onBlur}
                     clearable

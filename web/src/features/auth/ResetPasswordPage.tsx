@@ -17,7 +17,7 @@ const ResetForm = z
     confirmPassword: z.string(),
   })
   .refine((values) => values.newPassword === values.confirmPassword, {
-    message: "The passwords don't match.",
+    error: "The passwords don't match.",
     path: ["confirmPassword"],
   });
 

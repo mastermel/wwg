@@ -13,7 +13,7 @@ import { useOnline } from "@/lib/use-online";
 
 const PasswordFormSchema = ChangePasswordBody.extend({ confirmPassword: z.string() }).refine(
   (values) => values.newPassword === values.confirmPassword,
-  { message: "The passwords don't match.", path: ["confirmPassword"] },
+  { error: "The passwords don't match.", path: ["confirmPassword"] },
 );
 
 type PasswordValues = z.infer<typeof PasswordFormSchema>;
