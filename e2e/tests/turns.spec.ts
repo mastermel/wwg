@@ -371,6 +371,21 @@ test("the Umpire is warned where the orders bring the two sides together", async
   await umpire.page.emulateMedia({ colorScheme: "dark" });
   expect(await scan(umpire.page, "map, contact, dark")).toEqual([]);
 
+  // Approving asks first, naming the unit whose move ends in the enemy's hex (decision 0059).
+  const panel = umpire.page.getByRole("region", { name: "Turn 1" });
+  await panel.getByRole("button", { name: "Approve Armée du Nord's turn" }).click();
+  const asking = umpire.page.getByRole("dialog", { name: "Approve Armée du Nord's turn 1?" });
+  await expect(asking.getByRole("list", { name: "Moves ending near the enemy" })).toContainText(
+    "Armée du Nord: Imperial Guard, ending in Hex (1, 0) (in an enemy hex)",
+  );
+  expect(await scan(umpire.page, "map, approving near the enemy")).toEqual([]);
+  await asking.getByRole("button", { name: "Cancel" }).click();
+  await expect(umpire.page.getByRole("dialog")).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Approve Armée du Nord's turn" })).toBeVisible();
+  await panel.getByRole("button", { name: "Approve Armée du Nord's turn" }).click();
+  await asking.getByRole("button", { name: "Approve anyway" }).click();
+  await expect(umpire.page.getByText("Approved Armée du Nord's turn 1.")).toBeVisible();
+
   // Bob, a commander, isn't told where the other side is.
   await commander.page.goto(`${campaignUrl}/map`);
   await expect(commander.page.getByRole("region", { name: "Turn 1" })).toBeVisible();
