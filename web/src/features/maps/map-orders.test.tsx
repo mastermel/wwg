@@ -935,6 +935,53 @@ describe("a commander's turn", () => {
     ).toBeInTheDocument();
   });
 
+  it("names each unit of an allied sighting (decision 0058)", async () => {
+    serveCommander(draft());
+    server.use(
+      http.get(`*/api/campaigns/${campaignId}/sightings`, () =>
+        HttpResponse.json([
+          {
+            id: "0192f5c1-0000-7000-8000-00000000e103",
+            observingArmyId: armyId,
+            turn: 1,
+            q: null,
+            r: null,
+            latitude: null,
+            longitude: null,
+            whereabouts: "1 hex south-east of Imperial Guard",
+            armyIds: [armyId],
+            unitTypes: ["LineInfantry"],
+            strength: "Exact",
+            size: null,
+            points: 40,
+            byUmpire: false,
+            sharedByArmyId: null,
+            afloat: false,
+            allied: true,
+            passing: false,
+            units: [
+              {
+                name: "Allied brigade",
+                type: "LineInfantry",
+                q: 1,
+                r: 1,
+                latitude: 50.7,
+                longitude: 4.4,
+                points: 40,
+                armyId,
+              },
+            ],
+          },
+        ]),
+      ),
+    );
+    await openMap();
+
+    expect(await screen.findByRole("list", { name: "Allied sightings" })).toHaveTextContent(
+      /: Allied brigade \(line infantry, 40 points\)\.$/,
+    );
+  });
+
   it("centres the map on a unit chosen from the turn panel, zoomed in, and opens its drawer", async () => {
     serveCommander(draft());
     eased.length = 0;

@@ -5,7 +5,12 @@ import type {
   UnitPosition,
 } from "@/api/generated/model";
 import { hexKey, type Hex } from "@/features/maps/hex-grid";
-import { entryKey, type SightingEntry, suggestedStrength } from "@/features/maps/sighting-entries";
+import {
+  entryKey,
+  type SightingEntry,
+  shapeOf,
+  suggestedStrength,
+} from "@/features/maps/sighting-entries";
 import { areAllies, suggestedSize } from "@/features/maps/sightings";
 
 /** A unit the Umpire can tell an army of (decision 0035), where it stood as the open turn started. */
@@ -116,17 +121,12 @@ export function sightingEntries(
   });
 }
 
-/** The sightings to send: those included, as shaped. */
+/** The sightings to send: those included, as shaped (allies' in full). */
 export const umpireSightings = (entries: readonly SightingEntry[]): UmpireSightingRequest[] =>
   entries
     .filter((e) => e.include)
     .map((e) => ({
       unitIds: e.units.map((u) => u.unitId),
-      showsHex: e.showsHex,
-      showsArmies: e.showsArmies,
-      showsTypes: e.showsTypes,
-      showsAfloat: e.showsAfloat && e.units.some((u) => u.afloat),
-      strength: e.strength,
-      size: e.strength === "Rough" ? e.size : null,
+      ...shapeOf(e),
       allied: e.allied,
     }));

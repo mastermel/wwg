@@ -6,8 +6,9 @@ import classes from "@/features/maps/SightingMarkers.module.css";
 
 /**
  * Sightings with a hex, on the map inside a CampaignMap (step 49b): an eye in the sighted army's
- * colour (grey when its army wasn't told), faded for the turns after its own; allies' on a rounded
- * square rather than a circle (decision 0055). For sight only: the Sightings panel lists them.
+ * colour (grey when its army wasn't told), faded for the turns after its own; allies' made before
+ * decision 0058, without their units, on a rounded square rather than a circle (decision 0055). For
+ * sight only: the Sightings panel lists them.
  */
 export function SightingMarkers({
   sightings,
@@ -20,6 +21,8 @@ export function SightingMarkers({
     <>
       {sightings.map(({ sighting, faded }) => {
         if (sighting.latitude === null || sighting.longitude === null) return null;
+        // Allies' units are drawn themselves (AlliedSightingMarkers, decision 0058).
+        if (sighting.units && sighting.units.length > 0) return null;
         const army = armies.find((a) => a.id === sighting.armyIds?.[0]);
         return (
           <Marker

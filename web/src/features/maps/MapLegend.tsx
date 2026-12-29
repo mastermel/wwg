@@ -4,8 +4,10 @@ import { createContext, useContext, type ReactNode } from "react";
 import depotClasses from "@/features/maps/DepotMarkers.module.css";
 import flagClasses from "@/features/maps/HoldingFlags.module.css";
 import sightingClasses from "@/features/maps/SightingMarkers.module.css";
+import alliedClasses from "@/features/maps/AlliedSightingMarkers.module.css";
 import { mapPalettes } from "@/features/maps/map-style";
 import { UnitLegend } from "@/features/units/UnitLegend";
+import { UnitSymbol } from "@/features/units/UnitSymbol";
 
 type Palette = (typeof mapPalettes)[keyof typeof mapPalettes];
 
@@ -206,7 +208,15 @@ export function MapLegend({
               <IconEye size={16} aria-hidden />
             </span>
           }
-          label="Sighting of allies"
+          label="Older sighting of allies"
+        />
+        <Item
+          sample={
+            <span className={alliedClasses.allies} style={{ width: 32 }}>
+              <UnitSymbol type="LineInfantry" color="#5c6370" width={26} />
+            </span>
+          }
+          label="Allies sighted (their units, in their colours)"
         />
         <Item
           sample={

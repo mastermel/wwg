@@ -243,7 +243,7 @@ export function SendIntelligenceModal({
                     places={[]}
                     canAdd={false}
                     intro="What it learns of each hex of the units chosen: only those units, not the rest of the hex."
-                    alliedIntro="What it learns of each hex of the allies chosen."
+                    alliedIntro="Each hex of the allies chosen, told unit by unit."
                     labelOf={(entry) => `${entry.allied ? "Allies in " : ""}${hexName(entry)}`}
                   />
                 )}

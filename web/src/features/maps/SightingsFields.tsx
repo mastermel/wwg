@@ -69,7 +69,8 @@ interface SightingsFieldsProps {
 /**
  * The start-turn dialog's sightings (step 49b, decision 0020): each army's sight of the other
  * side's hexes, prefilled, for the Umpire to change, leave out or add to; then, apart, its sight of
- * its allies' (decision 0055), which the Umpire can skip all at once. Also the Umpire's report's
+ * its allies' (decision 0055), told in full (decision 0058), which the Umpire can only include or
+ * skip, all at once if need be. Also the Umpire's report's
  * (step 70b, decision 0035), which adds none by hand.
  */
 export function SightingsFields({
@@ -79,7 +80,7 @@ export function SightingsFields({
   places,
   canAdd = true,
   intro = "What each army sees of the other side as the next turn starts: choose what it learns, or leave one out.",
-  alliedIntro = "What each army sees of its allies: their screens hide nothing from friends.",
+  alliedIntro = "What each army sees of its allies: they're told each unit, where it stands. Leave one out to skip it.",
   empty = "No army has the other side in sight.",
   labelOf = (entry, armyName) =>
     entry.passing
@@ -220,7 +221,8 @@ export function SightingsFields({
             Behind the screen: {describeUnits(entry.screenedUnits)}.
           </Text>
         )}
-        {entry.include && (
+        {/* Allies are told in full (decision 0058): only included or skipped. */}
+        {entry.include && !entry.allied && (
           <>
             <Group gap="md">
               <Checkbox

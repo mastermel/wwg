@@ -65,6 +65,24 @@ describe("describeSighting", () => {
     ).toBe("2 hexes north of Imperial Guard: Enemy troops.");
   });
 
+  it("names an allied sighting's units, the strongest first (decision 0058)", () => {
+    const unit = { q: 1, r: -2, latitude: 50.7, longitude: 4.4, armyId: prussians.id };
+    expect(
+      describeSighting(
+        sighting({
+          allied: true,
+          units: [
+            { ...unit, name: "Uhlans", type: "Scouts", points: 0 },
+            { ...unit, name: "1st Brigade", type: "LineInfantry", points: 25 },
+          ],
+        }),
+        [prussians],
+      ),
+    ).toBe(
+      "Hex (1, −2): Prussian I Corps: 1st Brigade (line infantry, 25 points) and Uhlans (scouts).",
+    );
+  });
+
   it("calls allies' troops allied, when their army isn't told (decision 0055)", () => {
     expect(describeSighting(sighting({ armyIds: null, allied: true }), [])).toMatch(
       /: Allied troops: /,

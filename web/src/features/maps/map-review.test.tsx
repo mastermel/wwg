@@ -868,13 +868,25 @@ describe("sightings when starting the next turn", () => {
         name: "Armée du Nord sees allies in Hex (2, 0)",
       });
       expect(allies).toHaveTextContent("Allied brigade (Line Infantry, 40 points)");
+      // Told in full (decision 0058): only included or skipped.
+      expect(within(allies).getAllByRole("checkbox")).toHaveLength(1);
+      expect(within(allies).queryByText("Strength")).not.toBeInTheDocument();
       await user.click(within(dialog).getByRole("button", { name: "Start turn 2" }));
 
       expect(await screen.findByText("Turn 2 has started.")).toBeInTheDocument();
       expect(requests.at(-1)?.body).toMatchObject({
         sightings: [
           { q: 1, strength: "Rough", allied: false },
-          { q: 2, strength: "Exact", size: null, allied: true, pastScreen: false },
+          {
+            q: 2,
+            showsHex: true,
+            showsArmies: true,
+            showsTypes: true,
+            strength: "Exact",
+            size: null,
+            allied: true,
+            pastScreen: false,
+          },
         ],
       });
     });

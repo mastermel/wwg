@@ -102,6 +102,28 @@ export const initialEntries = (due: readonly SightingDueResponse[]): SightingEnt
     size: suggestedSize(pointsOf(d.units)),
   }));
 
+/**
+ * What a sighting tells, as shaped: of allies, everything, as they're told in full (decision 0058).
+ */
+export const shapeOf = (entry: SightingEntry) =>
+  entry.allied
+    ? {
+        showsHex: true,
+        showsArmies: true,
+        showsTypes: true,
+        showsAfloat: shownUnits(entry).some((u) => u.afloat),
+        strength: "Exact" as const,
+        size: null,
+      }
+    : {
+        showsHex: entry.showsHex,
+        showsArmies: entry.showsArmies,
+        showsTypes: entry.showsTypes,
+        showsAfloat: entry.showsAfloat && shownUnits(entry).some((u) => u.afloat),
+        strength: entry.strength,
+        size: entry.strength === "Rough" ? entry.size : null,
+      };
+
 /** The sightings to send: those included, as shaped. */
 export const toRequests = (entries: readonly SightingEntry[]): SightingRequest[] =>
   entries
@@ -110,12 +132,7 @@ export const toRequests = (entries: readonly SightingEntry[]): SightingRequest[]
       observingArmyId: e.observingArmyId,
       q: e.q,
       r: e.r,
-      showsHex: e.showsHex,
-      showsArmies: e.showsArmies,
-      showsTypes: e.showsTypes,
-      showsAfloat: e.showsAfloat && shownUnits(e).some((u) => u.afloat),
-      strength: e.strength,
-      size: e.strength === "Rough" ? e.size : null,
+      ...shapeOf(e),
       // One added by hand lists every unit in the hex, so it tells of them all, screen or not.
       // Allies don't screen from friends, so theirs has no screen to get past.
       pastScreen: !e.allied && (e.byHand || (e.pastScreen && e.screenedUnits.length > 0)),

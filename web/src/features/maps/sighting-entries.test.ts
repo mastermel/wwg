@@ -44,6 +44,18 @@ describe("a sighting of allies (decision 0055)", () => {
   it("is told apart from the enemy's in the same hex", () => {
     expect(initialEntries([due(false), allied]).map(entryKey)).toEqual(["1,0", "1,0:allied"]);
   });
+
+  it("is sent in full, however it was shaped (decision 0058)", () => {
+    const entries = initialEntries([allied]).map((e) => ({
+      ...e,
+      showsHex: false,
+      showsArmies: false,
+      strength: "Rough" as const,
+    }));
+    expect(toRequests(entries)).toMatchObject([
+      { showsHex: true, showsArmies: true, showsTypes: true, strength: "Exact", size: null },
+    ]);
+  });
 });
 
 describe("a sighting in passing (decision 0057)", () => {

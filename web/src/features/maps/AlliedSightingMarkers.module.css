@@ -1,0 +1,42 @@
+/* Allies' units as sighted (decision 0058): their symbols, a little faded, as a report's snapshot
+   is, so they aren't taken for the viewer's own. */
+.allies {
+  position: relative;
+  display: block;
+  opacity: 0.75;
+}
+
+/* From a turn before the one shown, as past positions are. */
+.allies[data-faded="true"] {
+  opacity: 0.4;
+}
+
+/* The unit under the top one, peeking out, as a stack's. */
+.under {
+  position: absolute;
+  top: -3px;
+  left: 5px;
+}
+
+.top {
+  position: relative;
+  display: block;
+}
+
+/* How many, as a stack's count (white on #111111). */
+.count {
+  position: absolute;
+  top: -10px;
+  right: -12px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  color: #ffffff;
+  background: #111111;
+  border: 2px solid #ffffff;
+}

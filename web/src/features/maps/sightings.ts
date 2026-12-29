@@ -1,6 +1,12 @@
-import type { ArmySummary, ForceSize, SightingResponse, UnitType } from "@/api/generated/model";
+import type {
+  ArmySummary,
+  ForceSize,
+  SightingResponse,
+  SnapshotUnitResponse,
+  UnitType,
+} from "@/api/generated/model";
 import { hexName, type Hex } from "@/features/maps/hex-grid";
-import { unitTypeLabels } from "@/features/units/unit-types";
+import { hasStats, unitTypeLabels } from "@/features/units/unit-types";
 
 /**
  * Sightings (step 49, decision 0020), in words, and which to draw. A sighting belongs to its turn:
@@ -108,6 +114,12 @@ export function sightedForce(sighting: SightingResponse, armies: readonly ArmySu
     : sighting.byUmpire
       ? " (reported)"
       : "";
+  if (sighting.units && sighting.units.length > 0) {
+    // Allies are told each unit (decision 0058).
+    const whose = names([...new Set(sighting.units.map((u) => u.armyId))]);
+    const passing = sighting.passing ? ", seen passing" : "";
+    return `${whose}: ${describeSightedUnits(sighting.units)}${afloat}${passing}${source}`;
+  }
   const types = sighting.unitTypes;
   if (types && types.length > 0 && types.every((t) => t === "Scouts")) {
     // Scouts only watch (decision 0028): not a force on its way (decision 0057).
@@ -129,6 +141,19 @@ export function sightedForce(sighting: SightingResponse, armies: readonly ArmySu
         : "";
   const passing = sighting.passing ? ", seen passing" : "";
   return `${whose}${what}${strength}${afloat}${passing}${source}`;
+}
+
+/** "1st Brigade (line infantry, 25 points) and Uhlans (scouts)": the strongest first. */
+export function describeSightedUnits(units: readonly SnapshotUnitResponse[]) {
+  const parts = [...units]
+    .sort((a, b) => b.points - a.points)
+    .map(
+      (u) =>
+        `${u.name} (${unitTypeLabels[u.type].toLowerCase()}${hasStats(u.type) ? `, ${String(u.points)} points` : ""})`,
+    );
+  return parts.length < 2
+    ? (parts[0] ?? "")
+    : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1) ?? ""}`;
 }
 
 /** "An enemy scout", "2 allied scouts", "A scout of Prussian I Corps". */

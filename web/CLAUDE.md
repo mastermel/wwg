@@ -191,7 +191,9 @@ The pre-commit hook runs `eslint --fix` and Prettier on staged files.
   sightings shaped in `SightingsFields`), opened by `SendIntelligenceButton`. Allies sight each
   other too (step 81, decision 0055): `areAllies` (`sightings.ts`, the API's rule), a sighting's
   `allied`, listed apart in `SightingsFields` and `SightingsPanel`; `entryKey` tells a hex's enemy
-  and allied sightings apart. Units seen in passing (step 83, decision 0057) are a sighting's
+  and allied sightings apart. An allied sighting carries its units (decision 0058: `units`, only
+  included or skipped, `shapeOf`), drawn by `AlliedSightingMarkers` and named by `sightedForce`;
+  older ones without them keep the eye. Units seen in passing (step 83, decision 0057) are a sighting's
   `passing` (in `entryKey` too); a sighting of scouts alone is worded apart (`sightedForce`) and
   starts hidden (`suggestedStrength`); **Add a sighting** groups its hexes by army. How fast
   couriers ride (decision 0048) is `CourierSection` on the edit page.

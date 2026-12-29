@@ -3440,12 +3440,12 @@ build on positions.
       fighting force", without strength (`TurnNews`, `sightedForce`); the prompt starts it hidden.
     - ✅ **83d. Adding by hand:** **Add a sighting**'s hexes grouped by their armies, searchable.
 84. **Allied sightings show the units** (decision 0058), in parts:
-    - **84a. The API:** `Sighting.Units` (a migration): an allied sighting records each unit's
+    - ✅ **84a. The API:** `Sighting.Units` (a migration): an allied sighting records each unit's
       name, type, points and army in its hex (`Couriers.SnapshotOf`), and shows everything, the
       request's shaping ignored (`SightingRecords.New`, so the Umpire's reports' too); `units` on
       `SightingResponse` (`SnapshotUnitResponse`, null for enemy and older allied sightings);
       couriers copy them.
-    - **84b. In the app:** `SightingsFields`' allied entries only included or skipped, listing their
+    - ✅ **84b. In the app:** `SightingsFields`' allied entries only included or skipped, listing their
       units; `AlliedSightingMarkers` drawing them as unit symbols where the eye was (the strongest
       on top, a count), faded as sightings are; `sightedForce` naming them; the legend's allied
       entry a unit symbol. Older allied sightings keep the eye.

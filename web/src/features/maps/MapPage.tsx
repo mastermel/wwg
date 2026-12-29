@@ -62,6 +62,7 @@ import type {
 import { useListMarkers } from "@/api/generated/endpoints/markers/markers";
 import type { MarkerResponse } from "@/api/generated/model";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import { AlliedSightingMarkers } from "@/features/maps/AlliedSightingMarkers";
 import { HexMarkers } from "@/features/maps/HexMarkers";
 import { MarkerFormModal } from "@/features/maps/MarkerFormModal";
 import { MarkerPins } from "@/features/maps/MarkerPins";
@@ -1488,6 +1489,7 @@ function MapWorkspace({ campaignId, settings, bounds, manager, user }: MapWorksp
           {pieces && (
             <>
               <SightingMarkers sightings={drawnSightings} armies={armies.data ?? []} />
+              <AlliedSightingMarkers sightings={drawnSightings} armies={armies.data ?? []} />
               <SnapshotMarkers
                 report={reports.data?.find((r) => r.id === shownReport)}
                 armies={armies.data ?? []}
