@@ -836,27 +836,7 @@ internal static class OrderEndpoints
             await CalendarEndpoints.LoadAsync(db, move.CampaignId, cancellationToken)
         ).BoatCapacity;
         var needed = BoatRules.Needed(move.Points, capacity);
-        var claimed = (
-            await db
-                .UnitOrders.AsNoTracking()
-                .Where(o =>
-                    o.ArmyTurnId == turn.Id && o.Kind == OrderKind.Embark && o.UnitId != unitId
-                )
-                .Select(o => o.Boats)
-                .ToListAsync(cancellationToken)
-        )
-            .SelectMany(boats => boats)
-            .ToHashSet();
-        // Boats with orders of their own this turn (a move, say) go last: taking one overrides it.
-        var busy = (
-            await db
-                .UnitOrders.AsNoTracking()
-                .Where(o =>
-                    o.ArmyTurnId == turn.Id && o.CarrierId == null && o.Kind != OrderKind.Hold
-                )
-                .Select(o => o.UnitId)
-                .ToListAsync(cancellationToken)
-        ).ToHashSet();
+        var (claimed, busy) = await BoatsTakenAsync(db, turn, unitId, cancellationToken);
         // Where each of the army's boats is now: its order in the last closed turn.
         var free = (
             await db
@@ -875,8 +855,19 @@ internal static class OrderEndpoints
                     o.R,
                 })
                 .ToListAsync(cancellationToken)
-        ).GroupBy(o => o.UnitId).Select(g => g.MaxBy(o => o.Number)!) // A group has at least one row.
-        .Where(o => new Hex(o.Q, o.R) == move.State.At && embarked.CarrierNow(o.UnitId) is null && !claimed.Contains(o.UnitId)).OrderBy(o => busy.Contains(o.UnitId)).ThenBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ThenBy(o => o.UnitId).Select(o => o.UnitId).ToList();
+        )
+            .GroupBy(o => o.UnitId)
+            .Select(g => g.MaxBy(o => o.Number)!) // A group has at least one row.
+            .Where(o =>
+                new Hex(o.Q, o.R) == move.State.At
+                && embarked.CarrierNow(o.UnitId) is null
+                && !claimed.Contains(o.UnitId)
+            )
+            .OrderBy(o => busy.Contains(o.UnitId))
+            .ThenBy(o => o.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(o => o.UnitId)
+            .Select(o => o.UnitId)
+            .ToList();
         return free.Count >= needed
             ? ([.. free.Take(needed)], null)
             : (
@@ -884,6 +875,40 @@ internal static class OrderEndpoints
                 $"It needs {Boats(needed)} ({move.Points} points, {capacity} a boat); "
                     + $"{(free.Count == 0 ? "none" : free.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))} free here."
             );
+    }
+
+    /// <summary>
+    /// The boats other units board this turn (claimed), and those with orders of their own this
+    /// turn, a move say (busy): a busy boat goes last, as taking one overrides its order.
+    /// </summary>
+    private static async Task<(HashSet<Guid> Claimed, HashSet<Guid> Busy)> BoatsTakenAsync(
+        WwgDbContext db,
+        EditableTurn turn,
+        Guid unitId,
+        CancellationToken cancellationToken
+    )
+    {
+        var claimed = (
+            await db
+                .UnitOrders.AsNoTracking()
+                .Where(o =>
+                    o.ArmyTurnId == turn.Id && o.Kind == OrderKind.Embark && o.UnitId != unitId
+                )
+                .Select(o => o.Boats)
+                .ToListAsync(cancellationToken)
+        )
+            .SelectMany(boats => boats)
+            .ToHashSet();
+        var busy = (
+            await db
+                .UnitOrders.AsNoTracking()
+                .Where(o =>
+                    o.ArmyTurnId == turn.Id && o.CarrierId == null && o.Kind != OrderKind.Hold
+                )
+                .Select(o => o.UnitId)
+                .ToListAsync(cancellationToken)
+        ).ToHashSet();
+        return (claimed, busy);
     }
 
     private static string Boats(int count) =>

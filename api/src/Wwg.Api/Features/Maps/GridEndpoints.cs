@@ -132,7 +132,9 @@ internal static class GridEndpoints
                     e.Side,
                 })
                 .ToListAsync(cancellationToken)
-        ).Select(e => (new Hex(e.Q, e.R), e.Side)).ToHashSet();
+        )
+            .Select(e => (new Hex(e.Q, e.R), e.Side))
+            .ToHashSet();
 
         db.HexCells.AddRange(NewCells(id, request.Cells, umpireCells));
         db.HexEdges.AddRange(NewEdges(id, request.Edges, umpireEdges));

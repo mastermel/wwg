@@ -415,7 +415,9 @@ internal sealed class PathTerrain
                     c.Forest,
                 })
                 .ToListAsync(cancellationToken)
-        ).Where(c => wanted.Contains(new Hex(c.Q, c.R))).ToDictionary(c => new Hex(c.Q, c.R), c => (c.Terrain, c.Forest));
+        )
+            .Where(c => wanted.Contains(new Hex(c.Q, c.R)))
+            .ToDictionary(c => new Hex(c.Q, c.R), c => (c.Terrain, c.Forest));
         var edges = (
             await db
                 .HexEdges.AsNoTracking()
