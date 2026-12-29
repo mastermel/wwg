@@ -984,6 +984,115 @@ describe("contact and concentration in the Umpire's turn", () => {
   });
 });
 
+describe("moves ending near the enemy (decision 0059)", () => {
+  const french = {
+    ...prussians,
+    side: { id: "0192f5c1-0000-7000-8000-00000000f002", name: "French Empire" },
+  };
+  const lancersId = "0192f5c1-0000-7000-8000-00000000b002";
+
+  /** The guard (Coalition) at (0, 0), submitted to move to (q, 0); French lancers at (4, 0). */
+  function serveNear(q: number) {
+    const turn = armyTurn(nord, {
+      status: "Submitted",
+      submittedAt: "2026-09-03T12:00:00Z",
+      orders: [{ ...at(guardId, nord.id, q, 0), turn: 1, status: "Submitted", byUmpire: false }],
+    });
+    const requests = serveUmpire(turn, armyTurn(french, {}), []);
+    server.use(
+      http.get(`*/api/campaigns/${campaignId}/armies`, () => HttpResponse.json([nord, french])),
+      http.get(`*/api/campaigns/${campaignId}/units`, () =>
+        HttpResponse.json([
+          {
+            id: guardId,
+            armyId: nord.id,
+            name: "Imperial Guard",
+            type: "LineInfantry",
+            fightingFactor: 6,
+            points: 30,
+          },
+          {
+            id: lancersId,
+            armyId: french.id,
+            name: "Lancers",
+            type: "HeavyCavalry",
+            fightingFactor: 5,
+            points: 20,
+          },
+        ]),
+      ),
+      http.get(`*/api/campaigns/${campaignId}/positions`, () =>
+        HttpResponse.json([at(guardId, nord.id, 0, 0), at(lancersId, french.id, 4, 0)]),
+      ),
+    );
+    return { requests, turn };
+  }
+
+  it("asks before approving, listing each unit, and cancelling approves nothing", async () => {
+    const { requests } = serveNear(2);
+    const user = userEvent.setup();
+    await openMap();
+
+    await user.click(await screen.findByRole("button", { name: "Approve Armée du Nord's turn" }));
+    const dialog = await screen.findByRole("dialog", { name: "Approve Armée du Nord's turn 1?" });
+    expect(
+      within(dialog).getByRole("list", { name: "Moves ending near the enemy" }),
+    ).toHaveTextContent(
+      "Armée du Nord: Imperial Guard, ending in Hex (2, 0) (2 hexes from the enemy)",
+    );
+    await expectNoAxeViolations(dialog);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(requests).toEqual([]);
+  });
+
+  it("approves anyway", async () => {
+    const { requests, turn } = serveNear(4);
+    const user = userEvent.setup();
+    await openMap();
+
+    await user.click(await screen.findByRole("button", { name: "Approve Armée du Nord's turn" }));
+    const dialog = await screen.findByRole("dialog", { name: "Approve Armée du Nord's turn 1?" });
+    expect(within(dialog).getByRole("listitem")).toHaveTextContent("(in an enemy hex)");
+    await user.click(within(dialog).getByRole("button", { name: "Approve anyway" }));
+
+    expect(await screen.findByText("Approved Armée du Nord's turn 1.")).toBeInTheDocument();
+    expect(requests).toEqual([{ url: `/api/army-turns/${turn.id}/approve`, body: null }]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("warns in the dialog for approving with a note", async () => {
+    const { requests, turn } = serveNear(3);
+    const user = userEvent.setup();
+    await openMap();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Approve with a note: Armée du Nord" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Approve Armée du Nord's turn 1" });
+    expect(
+      within(dialog).getByRole("list", { name: "Moves ending near the enemy" }),
+    ).toHaveTextContent("Imperial Guard, ending in Hex (3, 0) (1 hex from the enemy)");
+    await user.click(within(dialog).getByRole("button", { name: "Approve anyway" }));
+
+    expect(await screen.findByText("Approved Armée du Nord's turn 1.")).toBeInTheDocument();
+    expect(requests).toEqual([{ url: `/api/army-turns/${turn.id}/approve`, body: null }]);
+  });
+
+  it("approves in one click when no move ends within two hexes", async () => {
+    const { requests, turn } = serveNear(1);
+    const user = userEvent.setup();
+    await openMap();
+
+    await user.click(await screen.findByRole("button", { name: "Approve Armée du Nord's turn" }));
+
+    expect(await screen.findByText("Approved Armée du Nord's turn 1.")).toBeInTheDocument();
+    expect(requests).toEqual([{ url: `/api/army-turns/${turn.id}/approve`, body: null }]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
 describe("a unit added since the start", () => {
   const hussarsId = "0192f5c1-0000-7000-8000-00000000b003";
 

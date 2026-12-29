@@ -1,7 +1,7 @@
 import { Alert, Badge, Box, Button, Group, List, Stack, Text } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { IconCheck, IconChevronRight, IconPlayerTrackNext, IconSend } from "@tabler/icons-react";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import type {
   ArmyTurnDetails,
   ArmyTurnStatus,
@@ -17,6 +17,8 @@ import { FormationList } from "@/features/maps/FormationList";
 import { HexWarningsList } from "@/features/maps/HexWarningsList";
 import type { TerrainIndex } from "@/features/maps/terrain";
 import { ApproveModal } from "@/features/maps/ApproveModal";
+import { nearEnemy, type NearEnemy } from "@/features/maps/near-enemy";
+import { NearEnemyModal } from "@/features/maps/NearEnemyModal";
 import { ReviewModal } from "@/features/maps/ReviewModal";
 import { SendIntelligenceButton } from "@/features/maps/SendIntelligenceButton";
 import { StartTurnModal } from "@/features/maps/StartTurnModal";
@@ -98,7 +100,13 @@ export function ReviewPanel({
   const [approving, setApproving] = useState<{
     entry: OpenArmyTurn;
     turn: ArmyTurnDetails;
+    /** With a note (decision 0047), or only to warn of moves ending near the enemy (0059). */
+    withNote: boolean;
   } | null>(null);
+  // Where each unit started the turn, for which of an army's units its orders move (decision 0059).
+  const starts = useMemo(() => armyUnits.flatMap((u) => (u.placed ? [u.placed] : [])), [armyUnits]);
+  const nearOf = (entry: OpenArmyTurn): NearEnemy[] => nearEnemy(entry.army, starts, places);
+  const approvingNear = approving ? nearOf(approving.entry) : [];
   const [starting, { open: askToStart, close: closeStart }] = useDisclosure(false);
   const next = open.number + 1;
 
@@ -155,8 +163,10 @@ export function ReviewPanel({
               onReview={(kind, turn) => {
                 setReviewing({ kind, entry, turn });
               }}
-              onApproveWithNote={(turn) => {
-                setApproving({ entry, turn });
+              onApprove={(turn, withNote) => {
+                // Plain Approve stays one click unless a move ends near the enemy (decision 0059).
+                if (withNote || nearOf(entry).length > 0) setApproving({ entry, turn, withNote });
+                else void review.approve(turn, entry.army.name);
               }}
               units={
                 <ArmyUnitsFold
@@ -192,16 +202,30 @@ export function ReviewPanel({
           Start turn {next}
         </Button>
       </Stack>
-      {approving && (
-        <ApproveModal
-          army={approving.entry.army}
-          turn={approving.turn.turn}
-          onApprove={(note) => review.approve(approving.turn, approving.entry.army.name, note)}
-          onClose={() => {
-            setApproving(null);
-          }}
-        />
-      )}
+      {approving &&
+        (approving.withNote ? (
+          <ApproveModal
+            army={approving.entry.army}
+            turn={approving.turn.turn}
+            near={approvingNear}
+            terrain={terrain}
+            onApprove={(note) => review.approve(approving.turn, approving.entry.army.name, note)}
+            onClose={() => {
+              setApproving(null);
+            }}
+          />
+        ) : (
+          <NearEnemyModal
+            army={approving.entry.army}
+            turn={approving.turn.turn}
+            near={approvingNear}
+            terrain={terrain}
+            onApprove={() => review.approve(approving.turn, approving.entry.army.name)}
+            onClose={() => {
+              setApproving(null);
+            }}
+          />
+        ))}
       {reviewing && (
         <ReviewModal
           kind={reviewing.kind}
@@ -240,8 +264,8 @@ interface ArmyTurnReviewProps {
   turn: ArmyTurnDetails;
   review: ReturnType<typeof useReview>;
   onReview: (kind: "send-back" | "revert", turn: ArmyTurnDetails) => void;
-  /** Approving with a note for the commander (decision 0047). */
-  onApproveWithNote: (turn: ArmyTurnDetails) => void;
+  /** Approving, with a note for the commander or not (decision 0047). */
+  onApprove: (turn: ArmyTurnDetails, withNote: boolean) => void;
   /** Its units and their orders, folded away. */
   units: ReactNode;
 }
@@ -251,7 +275,7 @@ function ArmyTurnReview({
   turn,
   review,
   onReview,
-  onApproveWithNote,
+  onApprove,
   units,
 }: ArmyTurnReviewProps) {
   const online = useOnline();
@@ -315,7 +339,9 @@ function ArmyTurnReview({
             leftSection={<IconCheck size={14} aria-hidden />}
             aria-label={`Approve ${army.name}'s turn`}
             disabled={!online || review.busy}
-            onClick={() => void review.approve(turn, army.name)}
+            onClick={() => {
+              onApprove(turn, false);
+            }}
           >
             Approve
           </Button>
@@ -325,7 +351,7 @@ function ArmyTurnReview({
             aria-label={`Approve with a note: ${army.name}`}
             disabled={!online || review.busy}
             onClick={() => {
-              onApproveWithNote(turn);
+              onApprove(turn, true);
             }}
           >
             Approve with a note

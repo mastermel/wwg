@@ -1485,7 +1485,8 @@ visibility); the data is in §5.1. Built in Phase 8 (§7).
   of 6"). Choosing a turn shows it as it was played (where everyone started it, and
   its moves as ghosts; decision 0029), and each army's turn
   under it: status, submitted and completed times, and **Approve** (with **Approve with
-  a note** beside it, a note for the turn only: decision 0047), **Send
+  a note** beside it, a note for the turn only: decision 0047; either asks first, listing each
+  unit whose move ends in or within two hexes of an enemy unit: decision 0059), **Send
   back** or **Revert** (the last two with a note for the turn and for units),
   for the open turn only; its units, folded away, with their orders and each formation's
   menu (step 64d). A Submitted turn shows the commander's note to the Umpire (the latest
@@ -3451,3 +3452,12 @@ build on positions.
       entry a unit symbol. Older allied sightings keep the eye.
     - ✅ **84c. End to end:** `sightings.spec.ts`: the allied sighting offers no shaping, and each
       commander sees the ally's units drawn and named.
+85. ✅ **Moves ending near the enemy** (decision 0059), in parts:
+    - ✅ **85a. The check:** `near-enemy.ts`: `nearEnemy`, an army's units whose orders take them to a
+      new hex in or within two hexes (`nearEnemyRange`) of a unit of the other side, by the orders
+      as given, nearest first; `endPlace` and `nearWords` in words.
+    - ✅ **85b. In the app:** **Approve** asks first while any are listed (`NearEnemyModal`:
+      **Cancel** or **Approve anyway**), and **Approve with a note** lists them above the note
+      (`ApproveModal`); each unit with its army, name and the hex it ends in (`NearEnemyList`).
+    - ✅ **85c. End to end:** the contact test in `turns.spec.ts` approves the Guard's move into the
+      enemy's hex: cancelled once, then approved anyway.
