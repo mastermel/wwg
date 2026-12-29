@@ -32,7 +32,7 @@ the API's OpenAPI document.
 ## Prerequisites
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download) (version pinned in `global.json`)
-- Node.js 24 + npm (for `web/` and `e2e/`)
+- Node.js 26 + npm (for `web/` and `e2e/`)
 - Docker (for local email testing with Mailpit, building the image, and the
   end-to-end tests)
 

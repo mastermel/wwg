@@ -988,7 +988,7 @@ people see; the project keeps `wwg-campaigner` wherever they don't (decision
 | TypeScript | `strict` (the Vite template's settings); no extra strictness flags for now |
 | Tests | **Vitest** + React Testing Library (jsdom) + **MSW** |
 | PWA | `vite-plugin-pwa` (Workbox) |
-| Node / packages | Node 24 (pinned: `.nvmrc` + `engines`), npm |
+| Node / packages | Node 26 (pinned: `.nvmrc` + `engines`), npm |
 
 **Look and feel**
 - Mostly neutral. Brand colours **navy blue** (primary) and **silver**
@@ -2377,7 +2377,7 @@ tests passing. Each phase is a good point to stop and review.
    - CI contract-up-to-date check; `oasdiff breaking` warning on PRs.
 9. **Front-end** (§3.12), in four parts:
    1. ✅ **Design** recorded (decisions 0004 and 0005).
-   2. ✅ **Scaffold & tooling:** `web/` (Vite + React + TypeScript, npm, Node 24
+   2. ✅ **Scaffold & tooling:** `web/` (Vite + React + TypeScript, npm, Node 26
       pinned), ESLint + Prettier, Vitest + Testing Library, the `@/` alias,
       Husky.Net tasks for `web/`, CI `web` job, Dependabot `npm` entry,
       `web/CLAUDE.md` and the root `CLAUDE.md` commit checks. Local
@@ -2518,7 +2518,7 @@ generated SDK, and the app installs as a PWA and opens offline.
 
 ### Before starting: things you'll need to set up
 
-- .NET 10 SDK and Node.js 24 installed locally (and Docker, for Mailpit).
+- .NET 10 SDK and Node.js 26 installed locally (and Docker, for Mailpit).
 - Rename the GitHub repo to `wwg` (then update the local `origin` remote).
 - Docker Hub: a repository for the image and an access token.
 - GitHub repo: secrets `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` and variable

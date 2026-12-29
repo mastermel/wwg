@@ -6,7 +6,7 @@ repo root unless they say otherwise.
 ## Prerequisites
 
 - **.NET SDK 10.** The exact version is pinned in `global.json` (newer feature bands are allowed).
-- **Node.js 24** with npm. The version is pinned in `web/.nvmrc`; nvm, fnm and asdf (with
+- **Node.js 26** with npm. The version is pinned in `web/.nvmrc`; nvm, fnm and asdf (with
   `legacy_version_file = yes` in `~/.asdfrc`) all pick it up.
 - **Docker** (optional), for Mailpit: a local mail catcher for the emails the API sends.
 

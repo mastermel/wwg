@@ -6,7 +6,7 @@
 # RUN), so no emulation is needed for the other architecture.
 
 # 1. Front-end: web/dist
-FROM --platform=$BUILDPLATFORM node:24-slim AS web
+FROM --platform=$BUILDPLATFORM node:26-slim AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 # Scripts are skipped here: `prepare` generates the API client, which needs the sources below.

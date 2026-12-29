@@ -37,9 +37,9 @@ updates:
       # typescript-eslint supports TypeScript below 6.1.
       - dependency-name: typescript
         versions: [">=7"]
-      # The typings must match the Node version the app runs on (web/.nvmrc, Node 24).
+      # The typings must match the Node version the app runs on (web/.nvmrc, Node 26).
       - dependency-name: "@types/node"
-        versions: [">=25"]
+        versions: [">=27"]
     groups:
       mantine:
         patterns:
@@ -89,7 +89,7 @@ updates:
       - dependency-name: typescript
         versions: [">=7"]
       - dependency-name: "@types/node"
-        versions: [">=25"]
+        versions: [">=27"]
     groups:
       e2e:
         patterns:
@@ -107,9 +107,9 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      # The build's Node must match web/.nvmrc (Node 24).
+      # The build's Node must match web/.nvmrc (Node 26).
       - dependency-name: node
-        versions: [">=25"]
+        versions: [">=27"]
 
   - package-ecosystem: github-actions
     directory: /
