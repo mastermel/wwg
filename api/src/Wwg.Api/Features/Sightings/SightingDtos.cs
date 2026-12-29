@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using Wwg.Api.Data.Entities;
+using Wwg.Api.Features.Intelligence;
 
 namespace Wwg.Api.Features.Sightings;
 
@@ -108,6 +109,10 @@ public sealed record SightingRequest(
 /// <param name="Afloat">Whether the force was on boats, if shown.</param>
 /// <param name="Allied">Whether it was of the army's allies rather than of the enemy.</param>
 /// <param name="Passing">Whether they were seen in passing, last in the hex (decision 0057).</param>
+/// <param name="Units">
+/// An allied sighting's units, exactly (decision 0058); null for the enemy's, and allied ones made
+/// before.
+/// </param>
 public sealed record SightingResponse(
     Guid Id,
     Guid ObservingArmyId,
@@ -126,5 +131,6 @@ public sealed record SightingResponse(
     Guid? SharedByArmyId,
     bool? Afloat,
     bool Allied,
-    bool Passing
+    bool Passing,
+    IReadOnlyList<SnapshotUnitResponse>? Units
 );

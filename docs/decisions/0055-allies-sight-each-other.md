@@ -1,7 +1,7 @@
 # 0055. Allies sight each other, as the Umpire shapes it
 
 - **Date:** 2026-12-10
-- **Status:** Accepted (amends 0020 and 0035)
+- **Status:** Accepted (amends 0020 and 0035; amended by 0058)
 
 ## Context
 

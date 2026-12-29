@@ -1382,6 +1382,9 @@ namespace Wwg.Api.Data.Migrations
                     b.PrimitiveCollection<string>("UnitTypes")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Units")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 

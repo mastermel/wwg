@@ -381,27 +381,8 @@ internal static class IntelEndpoints
             report.Note,
             report.Snapshot is null || grid is null
                 ? null
-                :
-                [
-                    .. Couriers
-                        .ReadSnapshot(report.Snapshot)
-                        .Select(u =>
-                        {
-                            var (latitude, longitude) = grid.Centre(new Hex(u.Q, u.R));
-                            return new SnapshotUnitResponse(
-                                u.Name,
-                                u.Type,
-                                u.Q,
-                                u.R,
-                                latitude,
-                                longitude,
-                                u.Points,
-                                // Before decision 0035, a snapshot was always of the sender's units.
-                                u.ArmyId
-                                    ?? report.FromArmyId.GetValueOrDefault()
-                            );
-                        }),
-                ],
+                // Before decision 0035, a snapshot was always of the sender's units.
+                : Couriers.SnapshotResponses(grid, report.Snapshot, report.FromArmyId),
             report.SightingIds.Count
         );
 }

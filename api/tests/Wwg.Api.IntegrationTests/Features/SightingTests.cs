@@ -420,10 +420,89 @@ public sealed class SightingTests : ApiTest
         var email = await Emails.WaitForEmailToAsync("commander@example.com", "turn 2 has started");
         Assert.Contains("Allied sightings", email.TextBody, StringComparison.Ordinal);
         Assert.DoesNotContain("Enemy sightings", email.TextBody, StringComparison.Ordinal);
+        // Allies are told in full (decision 0058): the armies hidden above are shown all the same.
         Assert.Contains(
-            "- Hex (−1, 0): Allied troops: 1 line infantry, a medium force.",
+            "- Hex (−1, 0): Austrians: 1 line infantry, 25 points.",
             email.TextBody,
             StringComparison.Ordinal
         );
+    }
+
+    [Fact]
+    public async Task StartNextTurn_AnAlliedSighting_KeepsEachUnit()
+    {
+        var (scenario, _) = await StartedAsync(ally: true);
+        using var __ = scenario;
+        var due = await scenario
+            .As(Role.Umpire)
+            .GetAsAsync<List<SightingDueResponse>>(
+                $"/api/campaigns/{scenario.CampaignId}/sightings/due"
+            );
+        var allies = due!.Single(s => s.ObservingArmyId == scenario.ArmyId && s.Allied);
+
+        using var next = await NextTurnAsync(
+            scenario,
+            Everything(scenario, Allies) with
+            {
+                Allied = true,
+            }
+        );
+        next.EnsureSuccessStatusCode();
+        var seen = Assert.Single(await SightingsAsync(scenario));
+
+        var unit = Assert.Single(seen.Units!);
+        Assert.Equal(
+            (
+                "Allied brigade",
+                UnitType.LineInfantry,
+                Allies.Q,
+                Allies.R,
+                25,
+                allies.Units[0].ArmyId
+            ),
+            (unit.Name, unit.Type, unit.Q, unit.R, unit.Points, unit.ArmyId)
+        );
+        Assert.Equal((seen.Latitude, seen.Longitude), (unit.Latitude, unit.Longitude));
+    }
+
+    [Fact]
+    public async Task StartNextTurn_AnAlliedSightingShapedDown_ShowsEverything()
+    {
+        var (scenario, _) = await StartedAsync(ally: true);
+        using var __ = scenario;
+
+        using var next = await NextTurnAsync(
+            scenario,
+            new SightingRequest(
+                scenario.ArmyId,
+                Allies.Q,
+                Allies.R,
+                ShowsHex: false,
+                ShowsArmies: false,
+                ShowsTypes: false,
+                SightingStrength.Rough,
+                Size: null,
+                Allied: true
+            )
+        );
+        next.EnsureSuccessStatusCode();
+        var seen = Assert.Single(await SightingsAsync(scenario));
+
+        Assert.Equal((Allies.Q, Allies.R), (seen.Q, seen.R));
+        Assert.NotNull(seen.ArmyIds);
+        Assert.Equal([UnitType.LineInfantry], seen.UnitTypes);
+        Assert.Equal((SightingStrength.Exact, 25), (seen.Strength, seen.Points));
+    }
+
+    [Fact]
+    public async Task StartNextTurn_AnEnemySighting_HasNoUnits()
+    {
+        var (scenario, _) = await StartedAsync();
+        using var __ = scenario;
+
+        using var next = await NextTurnAsync(scenario, Everything(scenario));
+        next.EnsureSuccessStatusCode();
+
+        Assert.Null(Assert.Single(await SightingsAsync(scenario)).Units);
     }
 }

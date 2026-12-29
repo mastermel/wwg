@@ -1,5 +1,6 @@
 using Wwg.Api.Data;
 using Wwg.Api.Data.Entities;
+using Wwg.Api.Features.Intelligence;
 using Wwg.Api.Features.Maps;
 using Wwg.Api.Features.Turns;
 
@@ -52,7 +53,11 @@ internal static class SightingRecords
             {
                 return "That army isn't in this campaign.";
             }
-            if (request.Strength == SightingStrength.Rough && request.Size is null)
+            if (
+                !request.Allied
+                && request.Strength == SightingStrength.Rough
+                && request.Size is null
+            )
             {
                 return "Give a rough size, or show the strength another way.";
             }
@@ -189,10 +194,20 @@ internal static class SightingRecords
             allied: request.Allied
         );
 
+    /// <summary>Everything shown: what an allied sighting tells (decision 0058).</summary>
+    private static readonly SightingShape Everything = new(
+        ShowsHex: true,
+        ShowsArmies: true,
+        ShowsTypes: true,
+        SightingStrength.Exact,
+        Size: null,
+        ShowsAfloat: true
+    );
+
     /// <summary>
-    /// A sighting (not added) of the units seen in a hex, the enemy's or allies', shaped as the
-    /// Umpire chose: where it was roughly, from the observing army's nearest unit in
-    /// <paramref name="places"/>.
+    /// A sighting (not added) of the units seen in a hex, the enemy's shaped as the Umpire chose,
+    /// allies' in full with each unit (decision 0058): where it was roughly, from the observing
+    /// army's nearest unit in <paramref name="places"/>.
     /// </summary>
     public static Sighting New(
         Guid observingArmyId,
@@ -208,6 +223,10 @@ internal static class SightingRecords
         var observer = places
             .Where(p => p.ArmyId == observingArmyId)
             .MinBy(p => p.At.Distance(hex));
+        if (allied)
+        {
+            shape = Everything;
+        }
         return new Sighting
         {
             ObservingArmyId = observingArmyId,
@@ -224,6 +243,8 @@ internal static class SightingRecords
             Afloat = shape.ShowsAfloat ? seen.Any(p => p.Afloat) : null,
             ByUmpire = byUmpire,
             Allied = allied,
+            // In the sighting's hex: one in passing (decision 0057) is of where they were last seen.
+            Units = allied ? Couriers.SnapshotOf(seen.Select(p => p with { At = hex })) : null,
         };
     }
 }

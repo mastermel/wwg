@@ -38,6 +38,7 @@ const sighting = (changes: Partial<SightingResponse>): SightingResponse => ({
   sharedByArmyId: null,
   allied: false,
   passing: false,
+  units: null,
   ...changes,
 });
 

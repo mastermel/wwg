@@ -372,6 +372,7 @@ public sealed class UmpireReportTests : ApiTest
             )!
         );
         Assert.Equal((true, true, 20), (seen.Allied, seen.ByUmpire, seen.Points));
+        Assert.Equal("Allied brigade", Assert.Single(seen.Units!).Name);
     }
 
     [Fact]

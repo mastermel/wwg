@@ -98,3 +98,4 @@ A reversal gets a new entry.
 | [0055](0055-allies-sight-each-other.md) | Allies sight each other, as the Umpire shapes it | 2026-12-10 |
 | [0056](0056-how-long-to-get-there.md) | Moving a unit, a hex out of reach tells how long it would take | 2026-12-15 |
 | [0057](0057-sightings-in-passing.md) | Units seen in passing, and scouts told apart from forces | 2026-12-15 |
+| [0058](0058-allied-sightings-show-the-units.md) | Allied sightings show the units themselves | 2026-12-29 |

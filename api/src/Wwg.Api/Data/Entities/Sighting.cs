@@ -74,4 +74,10 @@ internal sealed class Sighting : Entity
     /// Seen during the turn but out of sight by its end (decision 0057), last in the hex.
     /// </summary>
     public bool Passing { get; set; }
+
+    /// <summary>
+    /// An allied sighting's units exactly (decision 0058), as a report's snapshot is kept (JSON of
+    /// <c>SnapshotUnit</c>s, in the sighting's hex); null for the enemy's, and allied ones before.
+    /// </summary>
+    public string? Units { get; set; }
 }

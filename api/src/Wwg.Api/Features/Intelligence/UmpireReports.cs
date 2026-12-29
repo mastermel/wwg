@@ -61,7 +61,11 @@ internal static class UmpireReports
             {
                 return ("sightings", "A sighting's units are all in one hex.");
             }
-            if (sighting.Strength == SightingStrength.Rough && sighting.Size is null)
+            if (
+                !sighting.Allied
+                && sighting.Strength == SightingStrength.Rough
+                && sighting.Size is null
+            )
             {
                 return ("sightings", "Give a rough size, or show the strength another way.");
             }

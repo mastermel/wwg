@@ -66,6 +66,33 @@ internal static class Couriers
         JsonSerializer.Deserialize<List<SnapshotUnit>>(snapshot) ?? [];
 
     /// <summary>
+    /// A snapshot's units with their hexes' centres; an entry without its army (before decision
+    /// 0035) is <paramref name="fallbackArmyId"/>'s.
+    /// </summary>
+    public static List<SnapshotUnitResponse> SnapshotResponses(
+        HexGrid grid,
+        string snapshot,
+        Guid? fallbackArmyId
+    ) =>
+        [
+            .. ReadSnapshot(snapshot)
+                .Select(u =>
+                {
+                    var (latitude, longitude) = grid.Centre(new Hex(u.Q, u.R));
+                    return new SnapshotUnitResponse(
+                        u.Name,
+                        u.Type,
+                        u.Q,
+                        u.R,
+                        latitude,
+                        longitude,
+                        u.Points,
+                        u.ArmyId ?? fallbackArmyId.GetValueOrDefault()
+                    );
+                }),
+        ];
+
+    /// <summary>
     /// Rides every courier on its way a turn on, towards the recipient's Commander in Chief where
     /// the closing turn leaves it (not saved); one that gets next to it (or was close by when
     /// sent) arrives for the turn starting, and the sightings it carries become the recipient's.
@@ -151,6 +178,7 @@ internal static class Couriers
                 ByUmpire = s.ByUmpire,
                 SharedByArmyId = s.SharedByArmyId ?? report.FromArmyId,
                 Allied = s.Allied,
+                Units = s.Units,
             })
         );
     }

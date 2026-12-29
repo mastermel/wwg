@@ -1892,6 +1892,7 @@ Sighting (what an army saw of an enemy hex, or from step 81 an allied one, for a
   SharedByArmyId  Guid? (the ally whose report brought it; not a foreign key; 49c)
   Allied       bool (of the army's allies rather than the enemy; 81a)
   Passing      bool (seen during the turn, out of sight by its end; 83a)
+  Units        string? (JSON, as a report's snapshot: an allied sighting's units, exactly; 84a)
 
 IntelReport (a report to an ally, by courier; 49c)
   FromArmyId / ToArmyId  → Army     SentTurn  int     ArrivedTurn  int?
@@ -2285,11 +2286,11 @@ one, as a campaign is made with both)
 | GET / PUT | `/api/campaigns/{id}/supply-settings` | `{ reach, exemptTypes, offTheLandNations }` (step 48b) |
 | GET | `/api/campaigns/{id}/supply` | Each unit's supply as the open turn began and by its orders as given, and each intermediate depot's, as the viewer may see (step 48c) |
 | GET | `/api/campaigns/{id}/sightings/due` | The sightings the open turn's orders give, per observing army, possible screens flagged, for the Umpire to shape (step 49a); from step 56, a screened hex's hidden units apart (`screenedUnits`); from step 81a, the army's allies' hexes too (`allied`, never screened; not its own army's, nor its commander's other armies'), one per hex and side; from step 83a, units seen during the turn but not at its end (`passing`, at the hex they were last seen) |
-| GET | `/api/campaigns/{id}/sightings` | The sightings the viewer may see, every turn's, oldest first (step 49b) |
+| GET | `/api/campaigns/{id}/sightings` | The sightings the viewer may see, every turn's, oldest first (step 49b); from step 84a, an allied one's `units`, exactly |
 | POST | `/api/armies/{id}/reports` | Send an ally a report `{ toArmyId, note }`, from step 72 a message only (201; not an ally, an army of the same commander (step 71a), or no message: 400; not under way, or an army off the map: 409; from step 68, either army without a Commander in Chief: 409) (step 49c) |
 | GET | `/api/campaigns/{id}/reports` | The reports the viewer may see, newest first |
 | GET | `/api/campaigns/{id}/couriers` | The couriers on their way, flagged where the other side's units are in their hex; from step 68, every courier, newest first, with its status, both C-in-Cs, the turns still to ride, why it waits, and why it was cancelled |
-| POST | `/api/armies/{id}/umpire-reports` | The Umpire's report to the army `{ note, positions: [unitId], sightings: [{ unitIds, showsHex, showsArmies, showsTypes, strength, size, showsAfloat, allied }] }`, arriving at once with no courier, each as the open turn started (201; nothing to send, a position of the other side, a sighting of the army's side (from step 81a, unless `allied` and of its allies), an allied one of anyone else, across hexes, or rough without a size: 400; not under way: 409) (step 70a) |
+| POST | `/api/armies/{id}/umpire-reports` | The Umpire's report to the army `{ note, positions: [unitId], sightings: [{ unitIds, showsHex, showsArmies, showsTypes, strength, size, showsAfloat, allied }] }`, arriving at once with no courier, each as the open turn started (201; nothing to send, a position of the other side, a sighting of the army's side (from step 81a, unless `allied` and of its allies), an allied one of anyone else, across hexes, or rough without a size: 400; not under way: 409) (step 70a); from step 84a, an allied sighting's shaping is ignored: it shows everything |
 | POST | `/api/reports/{id}/stop` | Stop a courier (204; not on its way: 409); from step 68, cancel it `{ note }` (required, ≤500) |
 | PUT | `/api/campaigns/{id}/holdings/{q}/{r}` | Who holds a settlement `{ armyId }` (null: no one; 204; no settlement worth anything there: 404) (step 50a) |
 | GET | `/api/campaigns/{id}/scoreboard` | Each side's total with its armies' parts, the totals after every turn, and the settlements and changes the viewer may see (step 50b) |
@@ -3438,3 +3439,15 @@ build on positions.
     - ✅ **83c. Scouts:** a sighting of only scouts reads "An enemy scout, passing through, not a
       fighting force", without strength (`TurnNews`, `sightedForce`); the prompt starts it hidden.
     - ✅ **83d. Adding by hand:** **Add a sighting**'s hexes grouped by their armies, searchable.
+84. **Allied sightings show the units** (decision 0058), in parts:
+    - **84a. The API:** `Sighting.Units` (a migration): an allied sighting records each unit's
+      name, type, points and army in its hex (`Couriers.SnapshotOf`), and shows everything, the
+      request's shaping ignored (`SightingRecords.New`, so the Umpire's reports' too); `units` on
+      `SightingResponse` (`SnapshotUnitResponse`, null for enemy and older allied sightings);
+      couriers copy them.
+    - **84b. In the app:** `SightingsFields`' allied entries only included or skipped, listing their
+      units; `AlliedSightingMarkers` drawing them as unit symbols where the eye was (the strongest
+      on top, a count), faded as sightings are; `sightedForce` naming them; the legend's allied
+      entry a unit symbol. Older allied sightings keep the eye.
+    - **84c. End to end:** `sightings.spec.ts`: the allied sighting offers no shaping, and each
+      commander sees the ally's units drawn and named.

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Wwg.Api.Data;
 using Wwg.Api.Data.Entities;
+using Wwg.Api.Features.Intelligence;
 using Wwg.Api.Features.Maps;
 using Wwg.Api.Features.Turns;
 using Wwg.Api.Infrastructure.Auth;
@@ -115,7 +116,10 @@ internal static class SightingEndpoints
                         s.SharedByArmyId,
                         s.Afloat,
                         s.Allied,
-                        s.Passing
+                        s.Passing,
+                        s.Units is null || grid is null
+                            ? null
+                            : Couriers.SnapshotResponses(grid, s.Units, fallbackArmyId: null)
                     );
                 })
                 .ToList()
