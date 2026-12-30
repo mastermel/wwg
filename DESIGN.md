@@ -1486,7 +1486,9 @@ visibility); the data is in §5.1. Built in Phase 8 (§7).
   its moves as ghosts; decision 0029), and each army's turn
   under it: status, submitted and completed times, and **Approve** (with **Approve with
   a note** beside it, a note for the turn only: decision 0047; either asks first, listing each
-  unit whose move ends in or within two hexes of an enemy unit: decision 0059), **Send
+  unit whose move ends in or within two hexes of an enemy unit, decision 0059, and each whose
+  route shares a hex with an enemy unit's this turn, decision 0060; a unit named there opens on
+  the map), **Send
   back** or **Revert** (the last two with a note for the turn and for units),
   for the open turn only; its units, folded away, with their orders and each formation's
   menu (step 64d). A Submitted turn shows the commander's note to the Umpire (the latest
@@ -2882,7 +2884,8 @@ build on positions.
     - **46d. Battle records (later):** the Umpire records a battle: its hex and turn, the units
       involved, and their points afterwards (which the units then have). Concentration within
       three turns of a battle in that hex is then allowed, as the rules say.
-    - Later, for consideration: units whose paths cross during a turn (meeting mid-move).
+    - Units whose paths cross during a turn (meeting mid-move): from step 86 (decision 0060), the
+      Umpire is warned on approving.
 47. **Forced marches and attrition** (decision 0018), in parts:
     - ✅ **47a. Marches (API):** `UnitOrder.ForceMarch` (`forceMarch` on `GiveOrder`: each of the
       class's land rates a hex a turn faster, decision 0052, in a Morning or an Afternoon turn only; 400 by night or
@@ -3456,8 +3459,20 @@ build on positions.
     - ✅ **85a. The check:** `near-enemy.ts`: `nearEnemy`, an army's units whose orders take them to a
       new hex in or within two hexes (`nearEnemyRange`) of a unit of the other side, by the orders
       as given, nearest first; `endPlace` and `nearWords` in words.
-    - ✅ **85b. In the app:** **Approve** asks first while any are listed (`NearEnemyModal`:
+    - ✅ **85b. In the app:** **Approve** asks first while any are listed (`NearEnemyModal`, from
+      step 86 `ApproveAnywayModal`:
       **Cancel** or **Approve anyway**), and **Approve with a note** lists them above the note
       (`ApproveModal`); each unit with its army, name and the hex it ends in (`NearEnemyList`).
     - ✅ **85c. End to end:** the contact test in `turns.spec.ts` approves the Guard's move into the
       enemy's hex: cancelled once, then approved anyway.
+86. ✅ **Routes crossing the enemy's** (decision 0060), in parts:
+    - ✅ **86a. The check:** `near-enemy.ts`: `routesOf` (each unit's start, then its path, as the
+      API's `Whereabouts.RoutesAsync`) and `crossings`, an army's moving units whose routes share any
+      hex with a unit of the other side this turn (but where both start or both end), each pair at
+      the first such hex along the route, the enemy there grouped by army.
+    - ✅ **86b. In the app:** the approve dialogs list them under **Routes crossing the enemy's**,
+      beside 0059's list (`CrossingList`, `ApprovalWarnings`; `NearEnemyModal` becomes
+      `ApproveAnywayModal`); every unit named in either list opens on the map (`UnitLink`), leaving
+      the turn unapproved.
+    - ✅ **86c. End to end:** `turns.spec.ts`: the Guard marches through the enemy's hex and beyond;
+      the Umpire is warned of both, and opens the Guard from the warning.

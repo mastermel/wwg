@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
@@ -984,21 +984,45 @@ describe("contact and concentration in the Umpire's turn", () => {
   });
 });
 
-describe("moves ending near the enemy (decision 0059)", () => {
+describe("moves near the enemy, and routes crossing it (decisions 0059, 0060)", () => {
   const french = {
     ...prussians,
     side: { id: "0192f5c1-0000-7000-8000-00000000f002", name: "French Empire" },
   };
   const lancersId = "0192f5c1-0000-7000-8000-00000000b002";
 
-  /** The guard (Coalition) at (0, 0), submitted to move to (q, 0); French lancers at (4, 0). */
-  function serveNear(q: number) {
+  type Order = ArmyTurnDetails["orders"][number];
+  /** An order along a path, ending in its last hex. */
+  const along = (unitId: string, armyId: string, path: { q: number; r: number }[]): Order => {
+    const end = path[path.length - 1];
+    return {
+      ...at(unitId, armyId, end.q, end.r),
+      turn: 1,
+      status: "Submitted",
+      byUmpire: false,
+      path,
+    };
+  };
+
+  /**
+   * The guard (Coalition) at (0, 0), submitted with its order; French lancers at `lancersAt`,
+   * with their order (as a Draft) if given.
+   */
+  function serveMoves(
+    guardOrder: Order,
+    lancersAt: { q: number; r: number } = { q: 4, r: 0 },
+    lancersOrder?: Order,
+  ) {
     const turn = armyTurn(nord, {
       status: "Submitted",
       submittedAt: "2026-09-03T12:00:00Z",
-      orders: [{ ...at(guardId, nord.id, q, 0), turn: 1, status: "Submitted", byUmpire: false }],
+      orders: [guardOrder],
     });
-    const requests = serveUmpire(turn, armyTurn(french, {}), []);
+    const requests = serveUmpire(
+      turn,
+      armyTurn(french, { orders: lancersOrder ? [{ ...lancersOrder, status: "Draft" }] : [] }),
+      [],
+    );
     server.use(
       http.get(`*/api/campaigns/${campaignId}/armies`, () => HttpResponse.json([nord, french])),
       http.get(`*/api/campaigns/${campaignId}/units`, () =>
@@ -1022,11 +1046,18 @@ describe("moves ending near the enemy (decision 0059)", () => {
         ]),
       ),
       http.get(`*/api/campaigns/${campaignId}/positions`, () =>
-        HttpResponse.json([at(guardId, nord.id, 0, 0), at(lancersId, french.id, 4, 0)]),
+        HttpResponse.json([
+          at(guardId, nord.id, 0, 0),
+          at(lancersId, french.id, lancersAt.q, lancersAt.r),
+        ]),
       ),
     );
     return { requests, turn };
   }
+
+  /** The guard (Coalition) at (0, 0), submitted to move to (q, 0); French lancers at (4, 0). */
+  const serveNear = (q: number) =>
+    serveMoves({ ...at(guardId, nord.id, q, 0), turn: 1, status: "Submitted", byUmpire: false });
 
   it("asks before approving, listing each unit, and cancelling approves nothing", async () => {
     const { requests } = serveNear(2);
@@ -1078,6 +1109,79 @@ describe("moves ending near the enemy (decision 0059)", () => {
 
     expect(await screen.findByText("Approved Armée du Nord's turn 1.")).toBeInTheDocument();
     expect(requests).toEqual([{ url: `/api/army-turns/${turn.id}/approve`, body: null }]);
+  });
+
+  /** The guard marches east four hexes; the lancers cross its route from north to south at (1, 0). */
+  const serveCrossing = () =>
+    serveMoves(
+      along(guardId, nord.id, [
+        { q: 1, r: 0 },
+        { q: 2, r: 0 },
+        { q: 3, r: 0 },
+        { q: 4, r: 0 },
+      ]),
+      { q: 1, r: -2 },
+      along(lancersId, french.id, [
+        { q: 1, r: -1 },
+        { q: 1, r: 0 },
+        { q: 1, r: 1 },
+        { q: 1, r: 2 },
+      ]),
+    );
+
+  it("asks before approving a route that crosses the enemy's, and approves anyway", async () => {
+    const { requests, turn } = serveCrossing();
+    const user = userEvent.setup();
+    await openMap();
+
+    await user.click(await screen.findByRole("button", { name: "Approve Armée du Nord's turn" }));
+    const dialog = await screen.findByRole("dialog", { name: "Approve Armée du Nord's turn 1?" });
+    expect(
+      within(dialog).getByRole("list", { name: "Routes crossing the enemy's" }),
+    ).toHaveTextContent(
+      "Armée du Nord: Imperial Guard, in Hex (1, 0), with Prussian I Corps: Lancers",
+    );
+    expect(
+      within(dialog).queryByRole("list", { name: "Moves ending near the enemy" }),
+    ).not.toBeInTheDocument();
+    await expectNoAxeViolations(dialog);
+    await user.click(within(dialog).getByRole("button", { name: "Approve anyway" }));
+
+    expect(await screen.findByText("Approved Armée du Nord's turn 1.")).toBeInTheDocument();
+    expect(requests).toEqual([{ url: `/api/army-turns/${turn.id}/approve`, body: null }]);
+  });
+
+  it("warns of crossing routes in the dialog for approving with a note", async () => {
+    serveCrossing();
+    const user = userEvent.setup();
+    await openMap();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Approve with a note: Armée du Nord" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Approve Armée du Nord's turn 1" });
+    expect(
+      within(dialog).getByRole("list", { name: "Routes crossing the enemy's" }),
+    ).toHaveTextContent("Imperial Guard, in Hex (1, 0)");
+    expect(within(dialog).getByRole("button", { name: "Approve anyway" })).toBeInTheDocument();
+  });
+
+  it("opens a unit named in a warning on the map, leaving the turn unapproved", async () => {
+    const { requests } = serveCrossing();
+    const user = userEvent.setup();
+    await openMap();
+
+    await user.click(await screen.findByRole("button", { name: "Approve Armée du Nord's turn" }));
+    const dialog = await screen.findByRole("dialog", { name: "Approve Armée du Nord's turn 1?" });
+    await user.click(within(dialog).getByRole("button", { name: "Lancers" }));
+
+    const drawer = await screen.findByRole("dialog");
+    expect(drawer).not.toHaveAccessibleName("Approve Armée du Nord's turn 1?");
+    expect(within(drawer).getByRole("region", { name: "Lancers" })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(drawer).toContainElement(document.activeElement as HTMLElement);
+    });
+    expect(requests).toEqual([]);
   });
 
   it("approves in one click when no move ends within two hexes", async () => {

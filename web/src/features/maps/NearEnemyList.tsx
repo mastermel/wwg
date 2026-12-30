@@ -3,17 +3,19 @@ import { IconAlertTriangle } from "@tabler/icons-react";
 import { ArmyBadge } from "@/features/armies/identity/ArmyBadge";
 import { endPlace, nearEnemyRange, nearWords, type NearEnemy } from "@/features/maps/near-enemy";
 import type { TerrainIndex } from "@/features/maps/terrain";
+import { UnitLink } from "@/features/maps/UnitLink";
 
 interface NearEnemyListProps {
   near: readonly NearEnemy[];
   terrain: TerrainIndex;
+  onShow?: (unitId: string) => void;
 }
 
 /**
  * The units whose moves end near the enemy (decision 0059), each with its army and where it ends,
  * warned of before the Umpire approves their turn.
  */
-export function NearEnemyList({ near, terrain }: NearEnemyListProps) {
+export function NearEnemyList({ near, terrain, onShow }: NearEnemyListProps) {
   const title = "Moves ending near the enemy";
   return (
     <Alert color="orange" icon={<IconAlertTriangle aria-hidden />} title={title}>
@@ -25,9 +27,7 @@ export function NearEnemyList({ near, terrain }: NearEnemyListProps) {
           <List.Item key={unit.id}>
             <ArmyBadge army={army} />
             {": "}
-            <Text span size="sm" fw={600}>
-              {unit.name}
-            </Text>
+            <UnitLink unit={unit} onShow={onShow} />
             {`, ending in ${endPlace(hex, terrain)} (${nearWords(distance)})`}
           </List.Item>
         ))}

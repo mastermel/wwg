@@ -1,7 +1,7 @@
 import { Alert, Badge, Box, Button, Group, List, Stack, Text } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { IconCheck, IconChevronRight, IconPlayerTrackNext, IconSend } from "@tabler/icons-react";
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type {
   ArmyTurnDetails,
   ArmyTurnStatus,
@@ -17,8 +17,14 @@ import { FormationList } from "@/features/maps/FormationList";
 import { HexWarningsList } from "@/features/maps/HexWarningsList";
 import type { TerrainIndex } from "@/features/maps/terrain";
 import { ApproveModal } from "@/features/maps/ApproveModal";
-import { nearEnemy, type NearEnemy } from "@/features/maps/near-enemy";
-import { NearEnemyModal } from "@/features/maps/NearEnemyModal";
+import { ApproveAnywayModal } from "@/features/maps/ApproveAnywayModal";
+import {
+  crossings,
+  nearEnemy,
+  routesOf,
+  warnsOf,
+  type EnemyWarnings,
+} from "@/features/maps/near-enemy";
 import { ReviewModal } from "@/features/maps/ReviewModal";
 import { SendIntelligenceButton } from "@/features/maps/SendIntelligenceButton";
 import { StartTurnModal } from "@/features/maps/StartTurnModal";
@@ -100,13 +106,30 @@ export function ReviewPanel({
   const [approving, setApproving] = useState<{
     entry: OpenArmyTurn;
     turn: ArmyTurnDetails;
-    /** With a note (decision 0047), or only to warn of moves ending near the enemy (0059). */
+    /** With a note (decision 0047), or only to warn of the enemy (decisions 0059, 0060). */
     withNote: boolean;
   } | null>(null);
-  // Where each unit started the turn, for which of an army's units its orders move (decision 0059).
-  const starts = useMemo(() => armyUnits.flatMap((u) => (u.placed ? [u.placed] : [])), [armyUnits]);
-  const nearOf = (entry: OpenArmyTurn): NearEnemy[] => nearEnemy(entry.army, starts, places);
-  const approvingNear = approving ? nearOf(approving.entry) : [];
+  // Where each unit started the turn: which of an army's units its orders move, and from where.
+  const starts = armyUnits.flatMap((u) => (u.placed ? [u.placed] : []));
+  // Worked out only on approving (decisions 0059, 0060): the army's moves ending near the enemy,
+  // and every army's routes by the orders as given, for those crossing the enemy's.
+  const warningsOf = (entry: OpenArmyTurn): EnemyWarnings => ({
+    near: nearEnemy(entry.army, starts, places),
+    crossings: crossings(
+      entry.army,
+      routesOf(
+        starts,
+        armyTurns.flatMap((other) => other.turn?.orders ?? []),
+      ),
+    ),
+  });
+  const approvingWarnings = approving ? warningsOf(approving.entry) : null;
+  // A unit named in a warning: the turn stays unapproved, and the unit opens on the map.
+  const show = (unitId: string) => {
+    const placed = starts.find((p) => p.unit.id === unitId);
+    setApproving(null);
+    if (placed) onChoose(placed);
+  };
   const [starting, { open: askToStart, close: closeStart }] = useDisclosure(false);
   const next = open.number + 1;
 
@@ -164,8 +187,8 @@ export function ReviewPanel({
                 setReviewing({ kind, entry, turn });
               }}
               onApprove={(turn, withNote) => {
-                // Plain Approve stays one click unless a move ends near the enemy (decision 0059).
-                if (withNote || nearOf(entry).length > 0) setApproving({ entry, turn, withNote });
+                // Plain Approve stays one click unless there's the enemy to warn of (decisions 0059, 0060).
+                if (withNote || warnsOf(warningsOf(entry))) setApproving({ entry, turn, withNote });
                 else void review.approve(turn, entry.army.name);
               }}
               units={
@@ -203,23 +226,26 @@ export function ReviewPanel({
         </Button>
       </Stack>
       {approving &&
+        approvingWarnings &&
         (approving.withNote ? (
           <ApproveModal
             army={approving.entry.army}
             turn={approving.turn.turn}
-            near={approvingNear}
+            warnings={approvingWarnings}
             terrain={terrain}
+            onShow={show}
             onApprove={(note) => review.approve(approving.turn, approving.entry.army.name, note)}
             onClose={() => {
               setApproving(null);
             }}
           />
         ) : (
-          <NearEnemyModal
+          <ApproveAnywayModal
             army={approving.entry.army}
             turn={approving.turn.turn}
-            near={approvingNear}
+            warnings={approvingWarnings}
             terrain={terrain}
+            onShow={show}
             onApprove={() => review.approve(approving.turn, approving.entry.army.name)}
             onClose={() => {
               setApproving(null);
