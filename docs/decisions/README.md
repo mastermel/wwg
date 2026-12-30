@@ -100,3 +100,4 @@ A reversal gets a new entry.
 | [0057](0057-sightings-in-passing.md) | Units seen in passing, and scouts told apart from forces | 2026-12-15 |
 | [0058](0058-allied-sightings-show-the-units.md) | Allied sightings show the units themselves | 2026-12-29 |
 | [0059](0059-warn-of-moves-ending-near-the-enemy.md) | The Umpire is warned before approving moves that end near the enemy | 2026-12-29 |
+| [0060](0060-warn-of-routes-crossing-the-enemy.md) | The Umpire is warned before approving routes that cross the enemy's | 2026-12-30 |
