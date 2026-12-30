@@ -392,6 +392,50 @@ test("the Umpire is warned where the orders bring the two sides together", async
   await expect(commander.page.getByText("Contact and concentration")).toHaveCount(0);
 });
 
+test("the Umpire is warned of a route through the enemy, and opens its unit from the warning", async ({
+  signUp,
+  isMobile,
+}) => {
+  test.skip(isMobile, desktopOnly);
+  const umpire = await signUp("Ada");
+  const commander = await signUp("Bob");
+  // The Prussians' brigade next to the Guard, which Bob marches through it and beyond.
+  const { campaignUrl, campaignId, armyId } = await startedCampaign(
+    umpire,
+    commander,
+    "Sombreffe",
+    4828,
+    { enemyAt: { q: 1, r: 0 } },
+  );
+  await holdAndSubmit(commander, campaignId, armyId, {
+    "Imperial Guard": [
+      { q: 1, r: 0 },
+      { q: 2, r: 0 },
+    ],
+  });
+
+  const page = umpire.page;
+  await page.goto(`${campaignUrl}/map`);
+  const panel = page.getByRole("region", { name: "Turn 1" });
+  await panel.getByRole("button", { name: "Approve Armée du Nord's turn" }).click();
+  const asking = page.getByRole("dialog", { name: "Approve Armée du Nord's turn 1?" });
+  await expect(asking.getByRole("list", { name: "Routes crossing the enemy's" })).toContainText(
+    "Armée du Nord: Imperial Guard, in Hex (1, 0), with Prussian I Corps: 1st Brigade",
+  );
+  await expect(asking.getByRole("list", { name: "Moves ending near the enemy" })).toContainText(
+    "Imperial Guard, ending in Hex (2, 0) (1 hex from the enemy)",
+  );
+  expect(await scan(page, "map, approving across the enemy")).toEqual([]);
+
+  // Naming a unit opens it on the map, to change its order; the turn stays unapproved.
+  await asking.getByRole("button", { name: "Imperial Guard" }).first().click();
+  await expect(asking).toHaveCount(0);
+  await expect(
+    page.getByRole("dialog").getByRole("region", { name: "Imperial Guard" }),
+  ).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Approve Armée du Nord's turn" })).toBeVisible();
+});
+
 test("a commander is warned of their own hex over a concentration limit", async ({ signUp }) => {
   const umpire = await signUp("Ada");
   const commander = await signUp("Bob");
