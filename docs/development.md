@@ -127,7 +127,8 @@ Auto-fix: `dotnet csharpier format .`, and in `web/` `npm run lint:fix` and `npm
 ## End-to-end tests
 
 `e2e/` drives the production image in real browsers with Playwright: desktop Chromium and
-Safari's engine (WebKit) on an iPhone profile. CI runs it only on `main`, not on PRs,
+Safari's engine (WebKit) on an iPhone profile, and on a landscape iPad for the tests tagged
+`@tablet`. CI runs it only on `main`, not on PRs,
 so run it yourself before merging a change to a user-facing flow. From `e2e/`, once: `npm ci`.
 
 ```sh

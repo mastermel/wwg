@@ -78,6 +78,10 @@ npm run lint && npm run typecheck && npm run format:check
   offline; the app saves at most once a second. Service workers are Chromium-only in Playwright,
   so offline tests skip WebKit.
 - A test that can't run in one browser uses a conditional `test.skip(condition, reason)`.
+- The `ipad` project (a landscape iPad: the computer's layout, WebKit, a touch screen) runs only
+  tests tagged `{ tag: "@tablet" }`. `isMobile` is true there, so a test whose steps branch on
+  it for the phone's layout can't be tagged as it is. Tag a Player's flow whose buttons sit in
+  the computer's layout (the Map page's panels): WebKit has broken taps there before.
 - Umpires and Admins set up and manage campaigns on a computer; the phone is for Players. A test
   in which only the Umpire or an Admin acts in the app skips the phone:
   `test.skip(isMobile, desktopOnly)` (tests/support/fixtures.ts). One where a Player, commander

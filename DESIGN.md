@@ -722,7 +722,9 @@ Identity has two layers:
   and creates the Admin account.
 - HTTPS isn't optional: WebKit drops the `Secure` refresh cookie over plain
   http, even on localhost.
-- Projects: desktop **Chromium** and **WebKit on an iPhone** profile.
+- Projects: desktop **Chromium** and **WebKit on an iPhone** profile, and **WebKit on a
+  landscape iPad** (the computer's layout with a touch screen) for the tests tagged `@tablet`
+  only, since the rest take `isMobile` to mean a phone's layout.
   Playwright supports service workers in Chromium only, so the offline test
   runs there; offline on iOS Safari is checked by hand before a release.
 - Each test signs up its own users (unique emails), so tests run in parallel

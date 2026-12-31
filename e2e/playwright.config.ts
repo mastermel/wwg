@@ -22,7 +22,8 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  // The supported browsers (DESIGN.md §3.12): Chrome on the desktop, and Safari on an iPhone.
+  // The supported browsers (DESIGN.md §3.12): Chrome on the desktop, and Safari on an iPhone and
+  // an iPad.
   projects: [
     {
       name: "chromium",
@@ -34,5 +35,8 @@ export default defineConfig({
       },
     },
     { name: "iphone", use: { ...devices["iPhone 15"] } },
+    // An iPad in landscape is wide enough for the computer's layout, in WebKit with a touch
+    // screen. Only the tests tagged @tablet: the rest take isMobile for a phone's layout.
+    { name: "ipad", use: { ...devices["iPad Pro 11 landscape"] }, grep: /@tablet/ },
   ],
 });
