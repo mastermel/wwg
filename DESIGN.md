@@ -1889,6 +1889,7 @@ Sighting (what an army saw of an enemy hex, or from step 81 an allied one, for a
   ObservingArmyId → Army      Turn  int      Q / R  int     ShowsHex  bool
   Whereabouts  string (≤200; roughly where, from the army's nearest unit)
   ArmyIds      Guid[]? / UnitTypes  UnitType[]?   (if shown)
+  TypesCounted bool (UnitTypes has each unit's type, or each type once; 87a)
   Strength     Hidden | Rough | Exact   Size  (Small | Medium | Large)?   Points  int?
   Afloat       bool? (on boats, if shown; 51b)
   ByUmpire     bool (added by the Umpire)
@@ -2289,11 +2290,11 @@ one, as a campaign is made with both)
 | GET / PUT | `/api/campaigns/{id}/supply-settings` | `{ reach, exemptTypes, offTheLandNations }` (step 48b) |
 | GET | `/api/campaigns/{id}/supply` | Each unit's supply as the open turn began and by its orders as given, and each intermediate depot's, as the viewer may see (step 48c) |
 | GET | `/api/campaigns/{id}/sightings/due` | The sightings the open turn's orders give, per observing army, possible screens flagged, for the Umpire to shape (step 49a); from step 56, a screened hex's hidden units apart (`screenedUnits`); from step 81a, the army's allies' hexes too (`allied`, never screened; not its own army's, nor its commander's other armies'), one per hex and side; from step 83a, units seen during the turn but not at its end (`passing`, at the hex they were last seen); each unit says whether it's screening (`screening`), so the start-turn dialog counts a hex's units and its screeners |
-| GET | `/api/campaigns/{id}/sightings` | The sightings the viewer may see, every turn's, oldest first (step 49b); from step 84a, an allied one's `units`, exactly |
+| GET | `/api/campaigns/{id}/sightings` | The sightings the viewer may see, every turn's, oldest first (step 49b); from step 84a, an allied one's `units`, exactly; from step 87a, `typesCounted` (false: `unitTypes` has each type once) |
 | POST | `/api/armies/{id}/reports` | Send an ally a report `{ toArmyId, note }`, from step 72 a message only (201; not an ally, an army of the same commander (step 71a), or no message: 400; not under way, or an army off the map: 409; from step 68, either army without a Commander in Chief: 409) (step 49c) |
 | GET | `/api/campaigns/{id}/reports` | The reports the viewer may see, newest first |
 | GET | `/api/campaigns/{id}/couriers` | The couriers on their way, flagged where the other side's units are in their hex; from step 68, every courier, newest first, with its status, both C-in-Cs, the turns still to ride, why it waits, and why it was cancelled |
-| POST | `/api/armies/{id}/umpire-reports` | The Umpire's report to the army `{ note, positions: [unitId], sightings: [{ unitIds, showsHex, showsArmies, showsTypes, strength, size, showsAfloat, allied }] }`, arriving at once with no courier, each as the open turn started (201; nothing to send, a position of the other side, a sighting of the army's side (from step 81a, unless `allied` and of its allies), an allied one of anyone else, across hexes, or rough without a size: 400; not under way: 409) (step 70a); from step 84a, an allied sighting's shaping is ignored: it shows everything |
+| POST | `/api/armies/{id}/umpire-reports` | The Umpire's report to the army `{ note, positions: [unitId], sightings: [{ unitIds, showsHex, showsArmies, showsTypes, strength, size, showsAfloat, allied }] }`, arriving at once with no courier, each as the open turn started (201; nothing to send, a position of the other side, a sighting of the army's side (from step 81a, unless `allied` and of its allies), an allied one of anyone else, across hexes, or rough without a size: 400; not under way: 409) (step 70a); from step 84a, an allied sighting's shaping is ignored: it shows everything; from step 87a, `countsTypes` (default true) |
 | POST | `/api/reports/{id}/stop` | Stop a courier (204; not on its way: 409); from step 68, cancel it `{ note }` (required, ≤500) |
 | PUT | `/api/campaigns/{id}/holdings/{q}/{r}` | Who holds a settlement `{ armyId }` (null: no one; 204; no settlement worth anything there: 404) (step 50a) |
 | GET | `/api/campaigns/{id}/scoreboard` | Each side's total with its armies' parts, the totals after every turn, and the settlements and changes the viewer may see (step 50b) |
@@ -3476,3 +3477,11 @@ build on positions.
       the turn unapproved.
     - ✅ **86c. End to end:** `turns.spec.ts`: the Guard marches through the enemy's hex and beyond;
       the Umpire is warned of both, and opens the Guard from the warning.
+87. ✅ **Unit types without counts** (decision 0061), in parts:
+    - ✅ **87a. The API:** `countsTypes` on `SightingRequest` and `UmpireSightingRequest` (default
+      true); uncounted, `Sighting.UnitTypes` keeps each type once and `TypesCounted` is false (a
+      migration, true for older sightings); `typesCounted` on `SightingResponse`; couriers copy it;
+      the turn email says "(one or more of each)", and scouts alone "Enemy scouts".
+    - ✅ **87b. In the app:** `SightingsFields`' **Unit types** is a segmented control (None, Types
+      only, Types and counts), for the start-turn dialog and the Umpire's report; `sightedForce`
+      words uncounted types (`describeKinds`) and scouts.

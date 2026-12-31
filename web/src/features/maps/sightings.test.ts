@@ -39,6 +39,7 @@ const sighting = (changes: Partial<SightingResponse>): SightingResponse => ({
   allied: false,
   passing: false,
   units: null,
+  typesCounted: true,
   ...changes,
 });
 
@@ -109,6 +110,23 @@ describe("describeSighting", () => {
         [],
       ),
     ).toMatch(/: 2 allied scouts, seen passing: not a fighting force\.$/);
+  });
+
+  it("names each type once, one or more of each, when the types aren't counted (decision 0061)", () => {
+    const uncounted = sighting({
+      unitTypes: ["LineInfantry", "LightCavalry", "Commander"],
+      typesCounted: false,
+    });
+    expect(describeSighting(uncounted, [prussians])).toBe(
+      "Hex (1, −2): Prussian I Corps: line infantry, light cavalry and commander (one or more of each), a medium force.",
+    );
+    const scouts = sighting({ unitTypes: ["Scouts"], typesCounted: false });
+    expect(describeSighting(scouts, [prussians])).toMatch(
+      /: Scouts of Prussian I Corps, passing through: not a fighting force\.$/,
+    );
+    expect(describeSighting({ ...scouts, armyIds: null }, [])).toMatch(
+      /: Enemy scouts, passing through: not a fighting force\.$/,
+    );
   });
 
   it("says where a sighting came from: an ally's report, or the Umpire", () => {

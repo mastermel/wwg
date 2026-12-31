@@ -171,6 +171,7 @@ internal static class Couriers
                 Whereabouts = s.Whereabouts,
                 ArmyIds = s.ArmyIds,
                 UnitTypes = s.UnitTypes,
+                TypesCounted = s.TypesCounted,
                 Strength = s.Strength,
                 Size = s.Size,
                 Points = s.Points,

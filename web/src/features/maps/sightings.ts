@@ -74,6 +74,14 @@ export function describeTypes(types: readonly UnitType[]) {
     : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1) ?? ""}`;
 }
 
+/** "line infantry, light cavalry and commander": each type once (decision 0061). */
+export function describeKinds(types: readonly UnitType[]) {
+  const parts = [...new Set(types)].map((type) => unitTypeLabels[type].toLowerCase());
+  return parts.length < 2
+    ? (parts[0] ?? "")
+    : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1) ?? ""}`;
+}
+
 /** A sighting in a sentence: where, whose, what, how strong, and how it came. */
 export function describeSighting(sighting: SightingResponse, armies: readonly ArmySummary[]) {
   return `${sightingPlace(sighting)}: ${sightedForce(sighting, armies)}.`;
@@ -124,7 +132,8 @@ export function sightedForce(sighting: SightingResponse, armies: readonly ArmySu
   if (types && types.length > 0 && types.every((t) => t === "Scouts")) {
     // Scouts only watch (decision 0028): not a force on its way (decision 0057).
     const how = sighting.passing ? "seen passing" : "passing through";
-    return `${describeScouts(sighting, types.length, names)}${afloat}, ${how}: not a fighting force${source}`;
+    const count = sighting.typesCounted ? types.length : null;
+    return `${describeScouts(sighting, count, names)}${afloat}, ${how}: not a fighting force${source}`;
   }
 
   const whose = sighting.armyIds
@@ -132,7 +141,11 @@ export function sightedForce(sighting: SightingResponse, armies: readonly ArmySu
     : sighting.allied
       ? "Allied troops"
       : "Enemy troops";
-  const what = types ? `: ${describeTypes(types)}` : "";
+  const what = types
+    ? sighting.typesCounted
+      ? `: ${describeTypes(types)}`
+      : `: ${describeKinds(types)} (one or more of each)`
+    : "";
   const strength =
     sighting.strength === "Exact" && sighting.points !== null
       ? `, ${String(sighting.points)} points`
@@ -156,12 +169,19 @@ export function describeSightedUnits(units: readonly SnapshotUnitResponse[]) {
     : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1) ?? ""}`;
 }
 
-/** "An enemy scout", "2 allied scouts", "A scout of Prussian I Corps". */
+/**
+ * "An enemy scout", "2 allied scouts", "A scout of Prussian I Corps"; uncounted (decision 0061),
+ * "Enemy scouts", "Scouts of Prussian I Corps".
+ */
 function describeScouts(
   sighting: SightingResponse,
-  count: number,
+  count: number | null,
   names: (ids: readonly string[]) => string,
 ) {
+  if (count === null) {
+    if (sighting.armyIds) return `Scouts of ${names(sighting.armyIds)}`;
+    return sighting.allied ? "Allied scouts" : "Enemy scouts";
+  }
   if (sighting.armyIds) {
     return `${count === 1 ? "A scout" : `${String(count)} scouts`} of ${names(sighting.armyIds)}`;
   }

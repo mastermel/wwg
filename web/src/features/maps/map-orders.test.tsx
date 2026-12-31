@@ -880,6 +880,7 @@ describe("a commander's turn", () => {
             points: null,
             byUmpire: false,
             sharedByArmyId: null,
+            typesCounted: true,
           },
         ]),
       ),
@@ -912,6 +913,7 @@ describe("a commander's turn", () => {
       points: 40,
       byUmpire: false,
       sharedByArmyId: null,
+      typesCounted: true,
       allied,
     });
     server.use(
@@ -956,6 +958,7 @@ describe("a commander's turn", () => {
             points: 40,
             byUmpire: false,
             sharedByArmyId: null,
+            typesCounted: true,
             afloat: false,
             allied: true,
             passing: false,
@@ -1042,6 +1045,7 @@ describe("a commander's turn", () => {
             points: null,
             byUmpire: false,
             sharedByArmyId: null,
+            typesCounted: true,
           },
         ]),
       ),

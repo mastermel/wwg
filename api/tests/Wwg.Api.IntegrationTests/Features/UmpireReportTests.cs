@@ -218,6 +218,31 @@ public sealed class UmpireReportTests : ApiTest
     }
 
     [Fact]
+    public async Task SendUmpireReport_TypesNotCounted_KeepsTheSightingUncounted()
+    {
+        var (scenario, units) = await StartedAsync();
+        using var _ = scenario;
+
+        using var sent = await SendAsync(
+            scenario,
+            new(null, [], [Sighting(units.Guard) with { CountsTypes = false }])
+        );
+        sent.EnsureSuccessStatusCode();
+
+        var sighting = Assert.Single(
+            (
+                await scenario
+                    .As(Role.Commander)
+                    .GetAsAsync<List<SightingResponse>>(
+                        $"/api/campaigns/{scenario.CampaignId}/sightings"
+                    )
+            )!
+        );
+        Assert.Equal([UnitType.LineInfantry], sighting.UnitTypes);
+        Assert.False(sighting.TypesCounted);
+    }
+
+    [Fact]
     public async Task SendUmpireReport_ARoughSightingWithoutASize_IsAValidationError()
     {
         var (scenario, units) = await StartedAsync();

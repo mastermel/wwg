@@ -13,7 +13,8 @@ internal sealed record SightingShape(
     bool ShowsTypes,
     SightingStrength Strength,
     ForceSize? Size,
-    bool ShowsAfloat
+    bool ShowsAfloat,
+    bool CountsTypes = true
 );
 
 /// <summary>Keeping the sightings the Umpire shaped as a turn starts (step 49b, decision 0020).</summary>
@@ -186,7 +187,8 @@ internal static class SightingRecords
                 request.ShowsTypes,
                 request.Strength,
                 request.Size,
-                request.ShowsAfloat
+                request.ShowsAfloat,
+                request.CountsTypes
             ),
             seen,
             places,
@@ -236,7 +238,12 @@ internal static class SightingRecords
             ShowsHex = shape.ShowsHex,
             Whereabouts = observer is null ? "Reported to the army" : Sight.Roughly(hex, observer),
             ArmyIds = shape.ShowsArmies ? [.. seen.Select(p => p.ArmyId).Distinct()] : null,
-            UnitTypes = shape.ShowsTypes ? [.. seen.Select(p => p.Type).Order()] : null,
+            // Uncounted (decision 0061), each type once, so the numbers can't be read from them.
+            UnitTypes =
+                !shape.ShowsTypes ? null
+                : shape.CountsTypes ? [.. seen.Select(p => p.Type).Order()]
+                : [.. seen.Select(p => p.Type).Distinct().Order()],
+            TypesCounted = !shape.ShowsTypes || shape.CountsTypes,
             Strength = shape.Strength,
             Size = shape.Strength == SightingStrength.Rough ? shape.Size : null,
             Points = shape.Strength == SightingStrength.Exact ? seen.Sum(p => p.Points) : null,

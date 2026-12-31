@@ -150,14 +150,18 @@ internal static partial class TurnNewsBuilder
         {
             // Scouts only watch (decision 0028): not a force on its way (decision 0057).
             var how = s.Passing ? "seen passing" : "passing through";
-            return $"{where}: {Scouts(s, scouts.Count, armies)}{afloat}, {how}: not a fighting force{source}.";
+            return $"{where}: {Scouts(s, s.TypesCounted ? scouts.Count : null, armies)}{afloat}, {how}: not a fighting force{source}.";
         }
 
         var whose =
             s.ArmyIds is { } ids ? ArmyNames(ids, armies)
             : s.Allied ? "Allied troops"
             : "Enemy troops";
-        var what = s.UnitTypes is { } types ? $": {DescribeTypes(types)}" : "";
+        var what = s.UnitTypes is { } types
+            ? s.TypesCounted
+                ? $": {DescribeTypes(types)}"
+                : $": {DescribeKinds(types)} (one or more of each)"
+            : "";
         var strength = s switch
         {
             { Strength: SightingStrength.Exact, Points: { } points } => $", {Points(points)}",
@@ -172,9 +176,19 @@ internal static partial class TurnNewsBuilder
     private static string ArmyNames(List<Guid> ids, Dictionary<Guid, string> armies) =>
         string.Join(" and ", ids.Select(id => armies.GetValueOrDefault(id) ?? "an army"));
 
-    /// <summary>"An enemy scout", "2 allied scouts", "A scout of the Prussians".</summary>
-    private static string Scouts(Sighting s, int count, Dictionary<Guid, string> armies)
+    /// <summary>
+    /// "An enemy scout", "2 allied scouts", "A scout of the Prussians"; uncounted (decision 0061),
+    /// "Enemy scouts", "Scouts of the Prussians".
+    /// </summary>
+    private static string Scouts(Sighting s, int? counted, Dictionary<Guid, string> armies)
     {
+        if (counted is not { } count)
+        {
+            return s.ArmyIds is { } of ? $"Scouts of {ArmyNames(of, armies)}"
+                : s.Allied ? "Allied scouts"
+                : "Enemy scouts";
+        }
+
         var scouts = count == 1 ? "scout" : $"{count} scouts";
         return s.ArmyIds is { } ids
                 ? $"{(count == 1 ? "A scout" : scouts)} of {ArmyNames(ids, armies)}"
@@ -364,6 +378,18 @@ internal static partial class TurnNewsBuilder
     }
 
     /// <summary>"2 line infantry and 1 light cavalry", as the map's Sightings panel says it.</summary>
+    /// <summary>"line infantry, light cavalry and commander": each type once (decision 0061).</summary>
+    private static string DescribeKinds(IEnumerable<UnitType> types)
+    {
+        var parts = types
+            .Distinct()
+            .Select(t => Words().Replace(t.ToString(), " ").ToLowerInvariant())
+            .ToList();
+        return parts.Count < 2
+            ? parts.FirstOrDefault() ?? ""
+            : $"{string.Join(", ", parts[..^1])} and {parts[^1]}";
+    }
+
     private static string DescribeTypes(IEnumerable<UnitType> types)
     {
         var parts = types

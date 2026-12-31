@@ -10566,6 +10566,11 @@
             "type": "boolean",
             "description": "Whether it's of units seen in passing (decision 0057), last seen in the hex: one of the\nsightings due, never added by hand.",
             "default": false
+          },
+          "countsTypes": {
+            "type": "boolean",
+            "description": "Whether, shown the types, they learn how many of each (decision 0061), or only which types.",
+            "default": true
           }
         },
         "description": "The Umpire's shaping of one sighting, when starting the next turn (decision 0020)."
@@ -10590,7 +10595,8 @@
           "afloat",
           "allied",
           "passing",
-          "units"
+          "units",
+          "typesCounted"
         ],
         "type": "object",
         "properties": {
@@ -10664,7 +10670,7 @@
             "items": {
               "$ref": "#/components/schemas/UnitType"
             },
-            "description": "Each unit's type, if shown."
+            "description": "Each unit's type, if shown; each type once where TypesCounted is false."
           },
           "strength": {
             "description": "Hidden, rough or exact.",
@@ -10725,6 +10731,10 @@
               "$ref": "#/components/schemas/SnapshotUnitResponse"
             },
             "description": "An allied sighting's units, exactly (decision 0058); null for the enemy's, and allied ones made\nbefore."
+          },
+          "typesCounted": {
+            "type": "boolean",
+            "description": "Whether UnitTypes has each unit's type, so counts them, or only which types\nwere there, one or more of each (decision 0061)."
           }
         },
         "description": "What an army saw of a hex of the other side's units, or of its allies' (decision 0055), on a\nturn (decision 0020)."
@@ -11019,6 +11029,11 @@
             "type": "boolean",
             "description": "Whether it's of the recipient's allies rather than of the enemy.",
             "default": false
+          },
+          "countsTypes": {
+            "type": "boolean",
+            "description": "Whether, shown the types, they learn how many of each (decision 0061), or only which types.",
+            "default": true
           }
         },
         "description": "A sighting in the Umpire's report (decision 0035): of the chosen units of the other side, or of\nthe recipient's allies (decision 0055), all in one hex, shaped as the Umpire's sightings are as\na turn starts (decision 0020)."

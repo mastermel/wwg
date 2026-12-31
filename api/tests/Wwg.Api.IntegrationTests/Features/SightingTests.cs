@@ -24,11 +24,13 @@ public sealed class SightingTests : ApiTest
     private static readonly Hex Allies = new(-1, 0);
 
     /// <summary>
-    /// Started; with screening hussars beside the brigade (decision 0026), and an ally, if wanted.
+    /// Started; with screening hussars beside the brigade (decision 0026), an ally, and a second
+    /// brigade beside the first, if wanted.
     /// </summary>
     private async Task<(CampaignScenario Scenario, Guid Enemy)> StartedAsync(
         bool screen = false,
-        bool ally = false
+        bool ally = false,
+        bool second = false
     )
     {
         var scenario = await CreateCampaignScenarioAsync();
@@ -42,20 +44,21 @@ public sealed class SightingTests : ApiTest
                 Token
             );
         var enemy = (await created.Content.ReadAsAsync<ArmyResponse>())!.Id;
-        var unit = await LibrarySteps.AddUnitAsync(scenario, "Brigade", points: 30, armyId: enemy);
-        using var placed = await TurnSteps.PlaceAsync(scenario, unit, Brigade);
-        placed.EnsureSuccessStatusCode();
+        await PlaceAsync(scenario, enemy, "Brigade", UnitType.LineInfantry, 30, Brigade);
+        if (second)
+        {
+            await PlaceAsync(scenario, enemy, "2nd Brigade", UnitType.LineInfantry, 20, Brigade);
+        }
         if (screen)
         {
-            var hussars = await LibrarySteps.AddUnitAsync(
+            var hussars = await PlaceAsync(
                 scenario,
+                enemy,
                 "Hussars",
                 UnitType.LightCavalry,
-                points: 10,
-                armyId: enemy
+                10,
+                Brigade
             );
-            using var there = await TurnSteps.PlaceAsync(scenario, hussars, Brigade);
-            there.EnsureSuccessStatusCode();
             using var screening = await scenario
                 .As(Role.Umpire)
                 .PutAsJsonAsync(
@@ -75,18 +78,33 @@ public sealed class SightingTests : ApiTest
                     Token
                 );
             var army = (await allied.Content.ReadAsAsync<ArmyResponse>())!.Id;
-            var allies = await LibrarySteps.AddUnitAsync(
-                scenario,
-                "Allied brigade",
-                points: 25,
-                armyId: army
-            );
-            using var there = await TurnSteps.PlaceAsync(scenario, allies, Allies);
-            there.EnsureSuccessStatusCode();
+            await PlaceAsync(scenario, army, "Allied brigade", UnitType.LineInfantry, 25, Allies);
         }
         using var started = await TurnSteps.StartAsync(scenario);
         started.EnsureSuccessStatusCode();
         return (scenario, enemy);
+    }
+
+    /// <summary>A unit of the army's, from the library, placed in the hex.</summary>
+    private static async Task<Guid> PlaceAsync(
+        CampaignScenario scenario,
+        Guid army,
+        string name,
+        UnitType type,
+        int points,
+        Hex at
+    )
+    {
+        var unit = await LibrarySteps.AddUnitAsync(
+            scenario,
+            name,
+            type,
+            points: points,
+            armyId: army
+        );
+        using var placed = await TurnSteps.PlaceAsync(scenario, unit, at);
+        placed.EnsureSuccessStatusCode();
+        return unit;
     }
 
     /// <summary>
@@ -194,6 +212,65 @@ public sealed class SightingTests : ApiTest
         Assert.Contains("Enemy sightings", email.TextBody, StringComparison.Ordinal);
         Assert.Contains(
             "- Hex (1, 0): Prussians: 1 line infantry, a medium force.",
+            email.TextBody,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public async Task StartNextTurn_TypesCounted_GivesEachUnitsType()
+    {
+        var (scenario, _) = await StartedAsync(second: true);
+        using var __ = scenario;
+
+        using var next = await NextTurnAsync(scenario, Everything(scenario));
+        next.EnsureSuccessStatusCode();
+        var seen = Assert.Single(await SightingsAsync(scenario));
+
+        Assert.Equal([UnitType.LineInfantry, UnitType.LineInfantry], seen.UnitTypes);
+        Assert.True(seen.TypesCounted);
+    }
+
+    [Fact]
+    public async Task StartNextTurn_TypesNotCounted_GivesEachTypeOnce()
+    {
+        var (scenario, _) = await StartedAsync(screen: true, second: true);
+        using var __ = scenario;
+
+        using var next = await NextTurnAsync(
+            scenario,
+            Everything(scenario) with
+            {
+                PastScreen = true,
+                CountsTypes = false,
+            }
+        );
+        next.EnsureSuccessStatusCode();
+        var seen = Assert.Single(await SightingsAsync(scenario));
+
+        Assert.Equal([UnitType.LineInfantry, UnitType.LightCavalry], seen.UnitTypes);
+        Assert.False(seen.TypesCounted);
+    }
+
+    [Fact]
+    public async Task StartNextTurn_TypesNotCounted_SaysOneOrMoreInTheCommandersTurnEmail()
+    {
+        var (scenario, _) = await StartedAsync(screen: true, second: true);
+        using var __ = scenario;
+
+        using var next = await NextTurnAsync(
+            scenario,
+            Everything(scenario) with
+            {
+                PastScreen = true,
+                CountsTypes = false,
+            }
+        );
+        next.EnsureSuccessStatusCode();
+
+        var email = await Emails.WaitForEmailToAsync("commander@example.com", "turn 2 has started");
+        Assert.Contains(
+            "- Hex (1, 0): Prussians: line infantry and light cavalry (one or more of each), a medium force.",
             email.TextBody,
             StringComparison.Ordinal
         );

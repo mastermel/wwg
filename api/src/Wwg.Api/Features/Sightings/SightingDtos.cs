@@ -64,6 +64,9 @@ public sealed record SightingDueResponse(
 /// <param name="Strength">Hidden, a rough size, or their points.</param>
 /// <param name="Size">The rough size, when that's what's shown.</param>
 /// <param name="ShowsAfloat">Whether they learn if the force is on boats (decision 0022).</param>
+/// <param name="CountsTypes">
+/// Whether, shown the types, they learn how many of each (decision 0061), or only which types.
+/// </param>
 /// <param name="PastScreen">
 /// Whether it gets past a screen in the hex (decision 0026), seeing the units it hides too.
 /// </param>
@@ -86,7 +89,8 @@ public sealed record SightingRequest(
     bool ShowsAfloat = false,
     bool PastScreen = false,
     bool Allied = false,
-    bool Passing = false
+    bool Passing = false,
+    bool CountsTypes = true
 );
 
 /// <summary>
@@ -102,7 +106,9 @@ public sealed record SightingRequest(
 /// <param name="Longitude">The hex's centre, if shown.</param>
 /// <param name="Whereabouts">Where it was, roughly, from the army's nearest unit.</param>
 /// <param name="ArmyIds">The armies seen, if shown.</param>
-/// <param name="UnitTypes">Each unit's type, if shown.</param>
+/// <param name="UnitTypes">
+/// Each unit's type, if shown; each type once where <paramref name="TypesCounted"/> is false.
+/// </param>
 /// <param name="Strength">Hidden, rough or exact.</param>
 /// <param name="Size">The rough size, if shown.</param>
 /// <param name="Points">The points, if shown exactly.</param>
@@ -114,6 +120,10 @@ public sealed record SightingRequest(
 /// <param name="Units">
 /// An allied sighting's units, exactly (decision 0058); null for the enemy's, and allied ones made
 /// before.
+/// </param>
+/// <param name="TypesCounted">
+/// Whether <paramref name="UnitTypes"/> has each unit's type, so counts them, or only which types
+/// were there, one or more of each (decision 0061).
 /// </param>
 public sealed record SightingResponse(
     Guid Id,
@@ -134,5 +144,6 @@ public sealed record SightingResponse(
     bool? Afloat,
     bool Allied,
     bool Passing,
-    IReadOnlyList<SnapshotUnitResponse>? Units
+    IReadOnlyList<SnapshotUnitResponse>? Units,
+    bool TypesCounted
 );

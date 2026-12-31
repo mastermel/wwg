@@ -120,7 +120,8 @@ internal static class SightingEndpoints
                         s.Passing,
                         s.Units is null || grid is null
                             ? null
-                            : Couriers.SnapshotResponses(grid, s.Units, fallbackArmyId: null)
+                            : Couriers.SnapshotResponses(grid, s.Units, fallbackArmyId: null),
+                        s.TypesCounted
                     );
                 })
                 .ToList()

@@ -48,8 +48,14 @@ internal sealed class Sighting : Entity
     /// <summary>The armies seen there, if shown.</summary>
     public List<Guid>? ArmyIds { get; set; }
 
-    /// <summary>Each unit's type, if shown.</summary>
+    /// <summary>Each unit's type, if shown; each type once if not <see cref="TypesCounted"/>.</summary>
     public List<UnitType>? UnitTypes { get; set; }
+
+    /// <summary>
+    /// Whether <see cref="UnitTypes"/> has each unit's type, counting them, or only which types
+    /// were there, one or more of each (decision 0061).
+    /// </summary>
+    public bool TypesCounted { get; set; } = true;
 
     public SightingStrength Strength { get; set; }
 

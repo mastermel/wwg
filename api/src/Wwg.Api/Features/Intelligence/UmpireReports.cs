@@ -105,7 +105,8 @@ internal static class UmpireReports
                         s.ShowsTypes,
                         s.Strength,
                         s.Size,
-                        s.ShowsAfloat
+                        s.ShowsAfloat,
+                        s.CountsTypes
                     ),
                     seen,
                     now,

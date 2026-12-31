@@ -1379,6 +1379,9 @@ namespace Wwg.Api.Data.Migrations
                     b.Property<int>("Turn")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("TypesCounted")
+                        .HasColumnType("INTEGER");
+
                     b.PrimitiveCollection<string>("UnitTypes")
                         .HasColumnType("TEXT");
 

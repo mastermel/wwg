@@ -157,6 +157,9 @@ public sealed record SendUmpireReportRequest(
 /// <param name="Size">The rough size, when that's what's shown.</param>
 /// <param name="ShowsAfloat">Whether they learn if the force is on boats.</param>
 /// <param name="Allied">Whether it's of the recipient's allies rather than of the enemy.</param>
+/// <param name="CountsTypes">
+/// Whether, shown the types, they learn how many of each (decision 0061), or only which types.
+/// </param>
 public sealed record UmpireSightingRequest(
     [property: JsonRequired] IReadOnlyList<Guid> UnitIds,
     [property: JsonRequired] bool ShowsHex,
@@ -165,5 +168,6 @@ public sealed record UmpireSightingRequest(
     [property: JsonRequired, EnumDataType(typeof(SightingStrength))] SightingStrength Strength,
     [property: EnumDataType(typeof(ForceSize))] ForceSize? Size = null,
     bool ShowsAfloat = false,
-    bool Allied = false
+    bool Allied = false,
+    bool CountsTypes = true
 );
