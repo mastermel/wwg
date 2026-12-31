@@ -1339,9 +1339,10 @@ visibility); the data is in §5.1. Built in Phase 8 (§7).
   listed in the **My markers** panel beside the map, each a link to its hex.
 - **The Map page's layout:** on a computer (62em and wider), the map takes the width with the turn
   panel and the legend beside it (340px, as tall as the map, scrolling together; the legend's
-  groups open one at a time), and the other panels flow in columns beneath (two; three from 88em,
-  four from 120em). On a phone or tablet, one column: the map, the turn panel, the other panels, and
-  the legend in full.
+  groups open one at a time), and the other panels sit in a grid beneath (two columns; three from
+  88em, four from 120em). A grid, not CSS multi-column: WebKit sends taps on buttons in columns to
+  the wrong element, so they did nothing on a landscape iPad. Narrower (a phone, or a tablet held
+  upright), one column: the map, the turn panel, the other panels, and the legend in full.
 - **The legend** samples the unit symbols, the terrain tints, roads, rivers, waterways and
   bridges, towns, cities and fortresses, and the markers, in the current scheme's map colours.
 - **Light or dark:** the system's setting, unless the user chooses one in the account menu
