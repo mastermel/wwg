@@ -115,6 +115,7 @@ export function sightingEntries(
           showsHex: true,
           showsArmies: true,
           showsTypes: true,
+          countsTypes: true,
           showsAfloat: units.some((u) => u.afloat),
           strength: suggestedStrength(units, allied),
           size: suggestedSize(units.reduce((sum, u) => sum + u.points, 0)),

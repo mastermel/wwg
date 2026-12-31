@@ -80,7 +80,14 @@ describe("a sighting of allies (decision 0055)", () => {
       strength: "Rough" as const,
     }));
     expect(toRequests(entries)).toMatchObject([
-      { showsHex: true, showsArmies: true, showsTypes: true, strength: "Exact", size: null },
+      {
+        showsHex: true,
+        showsArmies: true,
+        showsTypes: true,
+        countsTypes: true,
+        strength: "Exact",
+        size: null,
+      },
     ]);
   });
 });

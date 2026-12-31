@@ -127,7 +127,7 @@ describe("the Umpire's intelligence", () => {
     const sighting = within(dialog.getByRole("group", { name: "Hex (−1, 0)" }));
     expect(sighting.getByText(/Old Guard/)).toBeInTheDocument();
     expect(sighting.queryByText(/Young Guard/)).not.toBeInTheDocument();
-    await user.click(sighting.getByRole("checkbox", { name: "Unit types" }));
+    await user.click(sighting.getByText("None"));
     await user.type(dialog.getByRole("textbox", { name: "Message" }), "Wellington is at Waterloo.");
     await user.click(dialog.getByRole("button", { name: "Send intelligence" }));
 
@@ -143,6 +143,7 @@ describe("the Umpire's intelligence", () => {
             showsHex: true,
             showsArmies: true,
             showsTypes: false,
+            countsTypes: false,
             showsAfloat: false,
             strength: "Rough",
             size: "Small",
@@ -193,6 +194,7 @@ describe("the Umpire's intelligence", () => {
             showsHex: true,
             showsArmies: true,
             showsTypes: true,
+            countsTypes: true,
             showsAfloat: false,
             strength: "Exact",
             size: null,

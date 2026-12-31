@@ -29,6 +29,18 @@ import {
 } from "@/features/maps/sighting-entries";
 import { hasStats, unitTypeLabels } from "@/features/units/unit-types";
 
+/** How much of the units' types a sighting tells (decision 0061). */
+type TypesShown = "None" | "Types" | "Counts";
+
+const typesShown: { value: TypesShown; label: string }[] = [
+  { value: "None", label: "None" },
+  { value: "Types", label: "Types only" },
+  { value: "Counts", label: "Types and counts" },
+];
+
+const typesShownOf = (entry: SightingEntry): TypesShown =>
+  !entry.showsTypes ? "None" : entry.countsTypes ? "Counts" : "Types";
+
 const strengths: { value: SightingStrength; label: string }[] = [
   { value: "Hidden", label: "Hidden" },
   { value: "Rough", label: "Rough" },
@@ -166,6 +178,7 @@ export function SightingsFields({
         showsHex: true,
         showsArmies: true,
         showsTypes: true,
+        countsTypes: true,
         showsAfloat: units.some((u) => u.afloat),
         strength: suggestedStrength(units, allied),
         size: suggestedSize(units.reduce((sum, u) => sum + u.points, 0)),
@@ -254,14 +267,6 @@ export function SightingsFields({
                   change(index, { showsArmies: event.currentTarget.checked });
                 }}
               />
-              <Checkbox
-                size="xs"
-                label="Unit types"
-                checked={entry.showsTypes}
-                onChange={(event) => {
-                  change(index, { showsTypes: event.currentTarget.checked });
-                }}
-              />
               {entry.screenedUnits.length > 0 && (
                 <Checkbox
                   size="xs"
@@ -285,6 +290,23 @@ export function SightingsFields({
               )}
             </Group>
             <Group gap="xs" align="flex-end">
+              <Stack gap={2}>
+                <Text size="xs" fw={500} id={`types-${String(index)}`}>
+                  Unit types
+                </Text>
+                <SegmentedControl
+                  size="xs"
+                  aria-labelledby={`types-${String(index)}`}
+                  data={typesShown}
+                  value={typesShownOf(entry)}
+                  onChange={(value) => {
+                    change(index, {
+                      showsTypes: value !== "None",
+                      countsTypes: value === "Counts",
+                    });
+                  }}
+                />
+              </Stack>
               <Stack gap={2}>
                 <Text size="xs" fw={500} id={`strength-${String(index)}`}>
                   Strength

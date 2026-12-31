@@ -674,6 +674,7 @@ describe("sightings when starting the next turn", () => {
           showsHex: false,
           showsArmies: true,
           showsTypes: true,
+          countsTypes: true,
           showsAfloat: false,
           strength: "Exact",
           size: null,
@@ -781,6 +782,52 @@ describe("sightings when starting the next turn", () => {
         .getAllByRole("option")
         .map((o) => o.textContent),
     ).toEqual(["Hex (3, 0): Lobau's Corps", "Hex (−1, 0): Pirch's Brigade"]);
+  });
+
+  it("sends a sighting naming the unit types without counting them (decision 0061)", async () => {
+    const requests = serveUmpire(approved, armyTurn(prussians, { status: "Completed" }), []);
+    server.use(
+      http.get(`*/api/campaigns/${campaignId}/sightings/due`, () =>
+        HttpResponse.json([
+          {
+            observingArmyId: nord.id,
+            q: 1,
+            r: 0,
+            whereabouts: "1 hex south-east of Imperial Guard",
+            screened: false,
+            units: [
+              {
+                unitId: "0192f5c1-0000-7000-8000-00000000b009",
+                armyId: prussians.id,
+                name: "1st Brigade",
+                type: "LineInfantry",
+                points: 20,
+                afloat: false,
+                screening: false,
+              },
+            ],
+            screenedUnits: [],
+          },
+        ]),
+      ),
+    );
+    const user = userEvent.setup();
+    await openMap();
+
+    await user.click(await screen.findByRole("button", { name: "Start turn 2" }));
+    const sighting = await within(await screen.findByRole("dialog")).findByRole("group", {
+      name: "Armée du Nord sees Hex (1, 0)",
+    });
+    expect(within(sighting).getByRole("radio", { name: "Types and counts" })).toBeChecked();
+    await user.click(within(sighting).getByText("Types only"));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Start turn 2" }),
+    );
+
+    expect(await screen.findByText("Turn 2 has started.")).toBeInTheDocument();
+    expect(requests.at(-1)?.body).toMatchObject({
+      sightings: [{ showsTypes: true, countsTypes: false }],
+    });
   });
 
   it("lists what a screen hides, and sends a sighting past it", async () => {

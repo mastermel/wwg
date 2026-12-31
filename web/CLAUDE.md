@@ -200,7 +200,8 @@ The pre-commit hook runs `eslint --fix` and Prettier on staged files.
   included or skipped, `shapeOf`), drawn by `AlliedSightingMarkers` and named by `sightedForce`;
   older ones without them keep the eye. Units seen in passing (step 83, decision 0057) are a sighting's
   `passing` (in `entryKey` too); a sighting of scouts alone is worded apart (`sightedForce`) and
-  starts hidden (`suggestedStrength`); **Add a sighting** groups its hexes by army. How fast
+  starts hidden (`suggestedStrength`); **Add a sighting** groups its hexes by army. Unit types
+  can be named without counts (decision 0061): `countsTypes` on an entry, `describeKinds`. How fast
   couriers ride (decision 0048) is `CourierSection` on the edit page.
 - Towns and victory points (step 50, decision 0021): a settlement's value is `victory.ts`
   (`settlementValue`, by the campaign's mode, mirroring the API's `HexSettlement.ValueIn`; the

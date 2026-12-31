@@ -31,6 +31,8 @@ export interface SightingEntry {
   showsHex: boolean;
   showsArmies: boolean;
   showsTypes: boolean;
+  /** Whether, showing the types, it says how many of each (decision 0061), or only which. */
+  countsTypes: boolean;
   /** Whether it says the force was on boats (step 51); offered only when it was. */
   showsAfloat: boolean;
   strength: SightingStrength;
@@ -111,6 +113,7 @@ export const initialEntries = (due: readonly SightingDueResponse[]): SightingEnt
     showsHex: true,
     showsArmies: true,
     showsTypes: true,
+    countsTypes: true,
     showsAfloat: d.units.some((u) => u.afloat),
     strength: suggestedStrength(d.units, d.allied),
     size: suggestedSize(pointsOf(d.units)),
@@ -125,6 +128,7 @@ export const shapeOf = (entry: SightingEntry) =>
         showsHex: true,
         showsArmies: true,
         showsTypes: true,
+        countsTypes: true,
         showsAfloat: shownUnits(entry).some((u) => u.afloat),
         strength: "Exact" as const,
         size: null,
@@ -133,6 +137,7 @@ export const shapeOf = (entry: SightingEntry) =>
         showsHex: entry.showsHex,
         showsArmies: entry.showsArmies,
         showsTypes: entry.showsTypes,
+        countsTypes: entry.countsTypes,
         showsAfloat: entry.showsAfloat && shownUnits(entry).some((u) => u.afloat),
         strength: entry.strength,
         size: entry.strength === "Rough" ? entry.size : null,
