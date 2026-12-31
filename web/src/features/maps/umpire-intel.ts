@@ -93,6 +93,7 @@ export function sightingEntries(
       type: u.unit.type,
       points: u.unit.points,
       afloat: u.afloat,
+      screening: false,
     }));
     const hex = here[0]?.hex ?? { q: 0, r: 0 };
     const shaped = shapes.get(entryKey({ ...hex, allied }));

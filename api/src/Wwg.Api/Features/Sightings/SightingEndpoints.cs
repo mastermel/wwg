@@ -62,7 +62,8 @@ internal static class SightingEndpoints
                     u.Name,
                     u.Type,
                     u.Points,
-                    u.Afloat
+                    u.Afloat,
+                    u.Screening
                 )),
         ];
 

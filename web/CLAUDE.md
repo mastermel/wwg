@@ -215,7 +215,8 @@ The pre-commit hook runs `eslint --fix` and Prettier on staged files.
   `BoatSection` on the edit page.
 - Screening (step 56, decision 0026): the unit drawer's switch and the turns it screened are
   `UnitScreening` (worded by `screening.ts`), for the unit's commander and the Umpire only
-  (`screeningOf` in `MapPage`); the Umpire sees what screens hide in `SightingsFields`.
+  (`screeningOf` in `MapPage`); the Umpire sees what screens hide in `SightingsFields`, and how
+  many of a found sighting's units screen (`screeningCount`).
 - Scouts (step 58, decision 0028): the Umpire adds them from the army's Units (`AddScoutModal`);
   `fights(type)` (`unit-types.ts`) is false for them, and they have no FF or points (`UnitStat`
   shows "–"). `unitTypeOptions` leaves them out, so no form or setting offers the type. The map's

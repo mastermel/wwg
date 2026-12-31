@@ -12,13 +12,15 @@ namespace Wwg.Api.Features.Sightings;
 /// <param name="Type">Its type.</param>
 /// <param name="Points">Its points.</param>
 /// <param name="Afloat">Whether it's on boats, or a boat tied to a unit on them (decision 0022).</param>
+/// <param name="Screening">Whether it's screening (decision 0026).</param>
 public sealed record SightedUnitResponse(
     Guid UnitId,
     Guid ArmyId,
     string Name,
     UnitType Type,
     int Points,
-    bool Afloat
+    bool Afloat,
+    bool Screening
 );
 
 /// <summary>

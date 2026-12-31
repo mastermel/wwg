@@ -3,6 +3,7 @@ import type { SightingDueResponse } from "@/api/generated/model";
 import {
   entryKey,
   initialEntries,
+  screeningCount,
   toRequests,
   withPastScreen,
 } from "@/features/maps/sighting-entries";
@@ -13,7 +14,17 @@ const due = (afloat: boolean): SightingDueResponse => ({
   r: 0,
   whereabouts: "1 hex east of the Guard",
   screened: false,
-  units: [{ unitId: "u", armyId: "p", name: "Brigade", type: "LineInfantry", points: 30, afloat }],
+  units: [
+    {
+      unitId: "u",
+      armyId: "p",
+      name: "Brigade",
+      type: "LineInfantry",
+      points: 30,
+      afloat,
+      screening: false,
+    },
+  ],
   screenedUnits: [],
   allied: false,
   passing: false,
@@ -22,10 +33,26 @@ const due = (afloat: boolean): SightingDueResponse => ({
 const screened: SightingDueResponse = {
   ...due(false),
   units: [
-    { unitId: "h", armyId: "p", name: "Hussars", type: "LightCavalry", points: 10, afloat: false },
+    {
+      unitId: "h",
+      armyId: "p",
+      name: "Hussars",
+      type: "LightCavalry",
+      points: 10,
+      afloat: false,
+      screening: true,
+    },
   ],
   screenedUnits: [
-    { unitId: "c", armyId: "p", name: "Corps", type: "LineInfantry", points: 300, afloat: true },
+    {
+      unitId: "c",
+      armyId: "p",
+      name: "Corps",
+      type: "LineInfantry",
+      points: 300,
+      afloat: true,
+      screening: false,
+    },
   ],
 };
 
@@ -79,6 +106,7 @@ describe("a sighting of scouts alone (decision 0057)", () => {
       type: "Scouts",
       points: 0,
       afloat: false,
+      screening: false,
     } as const;
     const scouts = { ...due(false), units: [scout] };
     expect(initialEntries([scouts, due(false)]).map((e) => e.strength)).toEqual([
@@ -119,5 +147,27 @@ describe("a sighting of a force on boats (step 51)", () => {
   it("never says anything of boats for a force ashore", () => {
     const entries = initialEntries([due(false)]).map((e) => ({ ...e, showsAfloat: true }));
     expect(toRequests(entries).map((r) => r.showsAfloat)).toEqual([false]);
+  });
+});
+
+describe("screeningCount (decision 0026)", () => {
+  const unit = { armyId: "p", type: "LightCavalry", points: 10, afloat: false } as const;
+  const hussars = { ...unit, unitId: "h", name: "Hussars", screening: true };
+  const corps = { ...unit, unitId: "c", name: "Corps", screening: false };
+
+  it("counts the hex's units, seen and hidden, and those screening", () => {
+    expect(screeningCount(screened)).toBe("2 units there, 1 screening");
+  });
+
+  it("says when every unit screens", () => {
+    const both = { units: [hussars, { ...hussars, unitId: "h2" }], screenedUnits: [] };
+    expect(screeningCount(both)).toBe("2 units there, all screening");
+    expect(screeningCount({ units: [hussars], screenedUnits: [] })).toBe("1 unit there, screening");
+  });
+
+  it("says when none screens", () => {
+    expect(screeningCount({ units: [corps], screenedUnits: [] })).toBe(
+      "1 unit there, none screening",
+    );
   });
 });

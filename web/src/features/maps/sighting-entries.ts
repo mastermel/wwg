@@ -61,6 +61,20 @@ export const suggestedStrength = (
       ? "Exact"
       : "Rough";
 
+/**
+ * How many of the enemy's units a sighting found there, and how many of them screen, for the
+ * Umpire to judge how much to tell: "3 units there, 1 screening".
+ */
+export function screeningCount(entry: Pick<SightingEntry, "units" | "screenedUnits">) {
+  const all = [...entry.units, ...entry.screenedUnits];
+  const screening = all.filter((u) => u.screening).length;
+  const there = `${String(all.length)} ${all.length === 1 ? "unit" : "units"} there`;
+  if (screening === 0) return `${there}, none screening`;
+  if (screening === all.length)
+    return all.length === 1 ? `${there}, screening` : `${there}, all screening`;
+  return `${there}, ${String(screening)} screening`;
+}
+
 /** The units a sighting shows: those it sees, and what the screen hides once past it. */
 export const shownUnits = (entry: SightingEntry) =>
   entry.pastScreen ? [...entry.units, ...entry.screenedUnits] : entry.units;

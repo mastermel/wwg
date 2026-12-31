@@ -792,6 +792,7 @@ describe("sightings when starting the next turn", () => {
       type,
       points: 20,
       afloat: false,
+      screening: type === "LightCavalry",
     });
     server.use(
       http.get(`*/api/campaigns/${campaignId}/sightings/due`, () =>
@@ -815,6 +816,7 @@ describe("sightings when starting the next turn", () => {
     const sighting = await within(await screen.findByRole("dialog")).findByRole("group", {
       name: "Armée du Nord sees Hex (1, 0)",
     });
+    expect(sighting).toHaveTextContent("2 units there, 1 screening.");
     expect(sighting).toHaveTextContent("Behind the screen: Corps (Line Infantry, 20 points).");
     await user.click(within(sighting).getByRole("checkbox", { name: "Past the screen" }));
     await user.click(

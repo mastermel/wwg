@@ -10392,7 +10392,8 @@
           "name",
           "type",
           "points",
-          "afloat"
+          "afloat",
+          "screening"
         ],
         "type": "object",
         "properties": {
@@ -10422,6 +10423,10 @@
           "afloat": {
             "type": "boolean",
             "description": "Whether it's on boats, or a boat tied to a unit on them (decision 0022)."
+          },
+          "screening": {
+            "type": "boolean",
+            "description": "Whether it's screening (decision 0026)."
           }
         },
         "description": "A unit in a hex another army can see (decision 0020), for the Umpire."

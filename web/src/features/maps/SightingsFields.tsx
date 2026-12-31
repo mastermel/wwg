@@ -21,6 +21,7 @@ import { hexName } from "@/features/maps/hex-grid";
 import { areAllies, suggestedSize } from "@/features/maps/sightings";
 import {
   entryKey,
+  screeningCount,
   shownUnits,
   type SightingEntry,
   suggestedStrength,
@@ -64,6 +65,11 @@ interface SightingsFieldsProps {
   empty?: string;
   /** Each sighting's name. */
   labelOf?: (entry: SightingEntry, armyName: string) => string;
+  /**
+   * Whether the sightings say which units screen (decision 0026): those the app found do, but not
+   * the Umpire's report's, nor one added by hand.
+   */
+  showsScreening?: boolean;
 }
 
 /**
@@ -79,6 +85,7 @@ export function SightingsFields({
   armies,
   places,
   canAdd = true,
+  showsScreening = true,
   intro = "What each army sees of the other side as the next turn starts: choose what it learns, or leave one out.",
   alliedIntro = "What each army sees of its allies: they're told each unit, where it stands. Leave one out to skip it.",
   empty = "No army has the other side in sight.",
@@ -139,6 +146,7 @@ export function SightingsFields({
       type: u.unit.type,
       points: u.unit.points,
       afloat: (u.boats?.length ?? 0) > 0,
+      screening: false,
     }));
     onChange([
       ...entries,
@@ -213,6 +221,11 @@ export function SightingsFields({
             </Badge>
           )}
         </Group>
+        {showsScreening && !entry.byHand && !entry.allied && (
+          <Text size="xs" fw={500}>
+            {screeningCount(entry)}.
+          </Text>
+        )}
         <Text size="xs" c="dimmed">
           {entry.whereabouts}. {describeUnits(entry.units)}.
         </Text>

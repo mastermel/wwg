@@ -222,6 +222,35 @@ public sealed class SightTests : ApiTest
     }
 
     [Fact]
+    public async Task ListSightingsDue_AScreenInTheHex_MarksTheScreeningUnits()
+    {
+        using var scenario = await StartedAsync();
+        var enemy = await EnemyArmyAsync(scenario);
+        await ScreenAsync(scenario, enemy, new Hex(1, 0), "Hussars");
+        await EnemyAsync(scenario, enemy, new Hex(1, 0), "Brigade");
+
+        var seen = Assert.Single(await SeenAsync(scenario));
+
+        Assert.True(Assert.Single(seen.Units).Screening);
+        Assert.False(Assert.Single(seen.ScreenedUnits).Screening);
+    }
+
+    [Fact]
+    public async Task ListSightingsDue_EveryUnitScreening_MarksThemAll()
+    {
+        using var scenario = await StartedAsync();
+        var enemy = await EnemyArmyAsync(scenario);
+        await ScreenAsync(scenario, enemy, new Hex(1, 0), "Hussars");
+        await ScreenAsync(scenario, enemy, new Hex(1, 0), "Chasseurs");
+
+        var seen = Assert.Single(await SeenAsync(scenario));
+
+        Assert.Equal(2, seen.Units.Count);
+        Assert.All(seen.Units, u => Assert.True(u.Screening));
+        Assert.Empty(seen.ScreenedUnits);
+    }
+
+    [Fact]
     public async Task ListSightingsDue_NoScreenInTheHex_HidesNothing()
     {
         using var scenario = await StartedAsync();
