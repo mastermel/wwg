@@ -527,6 +527,32 @@ public sealed class IntelTests : ApiTest
     }
 
     [Fact]
+    public async Task StartNextTurn_AReportCarryingASightingInPassing_TheAllysIsInPassingToo()
+    {
+        var (scenario, ally) = await StartedAsync(new Hex(-1, 0), enemyAt: new Hex(1, 0));
+        using var _ = scenario;
+        var umpire = scenario.As(Role.Umpire);
+        var armies = await umpire.GetAsAsync<List<ArmySummary>>(
+            $"/api/campaigns/{scenario.CampaignId}/armies"
+        );
+        await NextTurnWithSightingAsync(scenario, armies!);
+        // Seen passing (decision 0057), as the march the scenario lacks would have given it.
+        await WithDbAsync(db =>
+            db.Sightings.Where(s => s.ObservingArmyId == scenario.ArmyId)
+                .ExecuteUpdateAsync(u => u.SetProperty(s => s.Passing, true), Token)
+        );
+        using var sent = await SendAsync(scenario, Everything(ally));
+        await CarrySightingsAsync(sent, scenario.ArmyId);
+        await NextTurnAsync(scenario);
+
+        var theirs = await umpire.GetAsAsync<List<SightingResponse>>(
+            $"/api/campaigns/{scenario.CampaignId}/sightings"
+        );
+
+        Assert.True(Assert.Single(theirs!, s => s.ObservingArmyId == ally).Passing);
+    }
+
+    [Fact]
     public async Task StartNextTurn_SightingsCarriedBackByTheAlly_ArentHandedBackToTheirFirstObserver()
     {
         var (scenario, ally) = await StartedAsync(new Hex(-1, 0), enemyAt: new Hex(1, 0));

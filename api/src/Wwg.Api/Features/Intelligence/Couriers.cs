@@ -179,6 +179,7 @@ internal static class Couriers
                 ByUmpire = s.ByUmpire,
                 SharedByArmyId = s.SharedByArmyId ?? report.FromArmyId,
                 Allied = s.Allied,
+                Passing = s.Passing,
                 Units = s.Units,
             })
         );
